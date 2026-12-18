@@ -1,0 +1,13 @@
+{
+  "name": "@ogr/extension",
+  "version": "0.1.0",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "type": "module",
+  "dependencies": {
+    "@ogr/adapters": "workspace:*",
+    "@ogr/core": "workspace:*",
+    "@ogr/engine": "workspace:*",
+    "chess.js": "1.4.0"
+  }
+}
