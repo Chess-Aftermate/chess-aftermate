@@ -7,3 +7,4 @@ playwright-report/
 *.log
 # Raw chess.com responses contain real usernames. Only anonymised fixtures are committed.
 captures/
+output/

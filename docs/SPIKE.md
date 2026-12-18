@@ -15,6 +15,7 @@ Machine: Intel(R) Core(TM) i5-1035G4 CPU @ 1.10GHz, 4 cores, 8 threads, 8 GB RAM
 
 - **NFR-P3 and NFR-P4 are reachable.** Start-up plus the first, cold Pass 1 takes 3.0 to 3.4 s, against a 5 s budget.
 - **NFR-P5 looks reachable, but this is an estimate.** Scaling the sample to 18 critical moves (36 positions) gives 14 to 18 s, against 30 s.
+- **Confirmed in the real side panel** (Chrome 159, same laptop): 376k solo nps, workers ready in 0.6 s, Pass 1 in 2.3, 2.2 and 2.2 s, and the Pass 2 sample in 3.5 s.
 - The two single-threaded rows run the same engine file. Their difference is run-to-run variation, not an effect of COEP.
 - An earlier run on a busier machine gave 184k solo nps, less than half the figures above. The stored benchmark therefore needs several runs, and should use their median.
 - Node budgets land near the 50k floor of N1, so slower machines cannot scale down further in Standard mode.
@@ -36,10 +37,10 @@ Agreed on 18 December 2026 and applied to the PRD.
 | Question | Answer |
 | --- | --- |
 | Can scripts outside a browser use the public API? | One plain request got a 403 with a Cloudflare browser check. CI and tooling must use saved fixtures. |
-| Does the callback endpoint answer, for live and daily games? | Pending capture |
+| Does the callback endpoint answer, for live and daily games? | Live: yes, in 0.7 s (one older game). Daily: pending capture. |
 | Does it answer without a logged-in session? | Pending capture |
 | How soon does the public API list a finished game? | Pending capture |
-| Do fetches work from the side panel? | Work against mocked responses. Pending for the real site. |
+| Do fetches work from the side panel? | Yes, for both sources. The public API took two requests, 1.4 s in total. |
 | Response shapes and Zod schemas | Pending capture |
 | TCN decoder against real games | Passes hand-encoded cases. Pending for real games. |
 
