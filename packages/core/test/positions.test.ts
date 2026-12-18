@@ -1,27 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { isFinalResult, positionsFromUci, uciFromPgn } from '../src/index.ts';
+import { isFinalResult, positionsFromUci } from '../src/index.ts';
 
 describe('positionsFromUci', () => {
-  it('returns P0..Pn and marks only the mate as terminal', () => {
+  it('returns P0..Pn, and scores only the mate', () => {
     const positions = positionsFromUci(['f2f3', 'e7e5', 'g2g4', 'd8h4']);
-    expect(positions.map((p) => p.ply)).toEqual([0, 1, 2, 3, 4]);
-    expect(positions.map((p) => p.terminal)).toEqual([false, false, false, false, true]);
+    expect(positions.map((p) => p.san)).toEqual([null, 'f3', 'e5', 'g4', 'Qh4#']);
+    expect(positions.map((p) => p.terminalScore)).toEqual([null, null, null, null, { mate: -1 }]);
+    expect(positions[0]).toMatchObject({ ply: 0, turn: 'w', legalMoves: 20 });
   });
 
-  it('marks stalemate and insufficient material as terminal', () => {
-    expect(positionsFromUci([], '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1')[0]?.terminal).toBe(true);
-    expect(positionsFromUci([], '7k/8/6K1/8/8/8/8/8 b - - 0 1')[0]?.terminal).toBe(true);
+  it('scores stalemate and insufficient material as a draw, and mate of Black for White', () => {
+    expect(positionsFromUci([], '7k/5Q2/6K1/8/8/8/8/8 b - - 0 1')[0]?.terminalScore).toEqual({ cp: 0 });
+    expect(positionsFromUci([], '7k/8/6K1/8/8/8/8/8 b - - 0 1')[0]?.terminalScore).toEqual({ cp: 0 });
+    expect(positionsFromUci([], '7k/6Q1/6K1/8/8/8/8/8 b - - 0 1')[0]?.terminalScore).toEqual({ mate: 1 });
   });
 
   it('rejects an illegal move', () => {
     expect(() => positionsFromUci(['e2e5'])).toThrow();
-  });
-});
-
-describe('uciFromPgn', () => {
-  it('ignores clocks and variations', () => {
-    const pgn = '[Result "1-0"]\n\n1. e4 {[%clk 0:09:58]} e5 (1... c5 2. Nf3) 2. Nf3 1-0';
-    expect(uciFromPgn(pgn)).toEqual(['e2e4', 'e7e5', 'g1f3']);
   });
 });
 
