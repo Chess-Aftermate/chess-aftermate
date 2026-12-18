@@ -12,7 +12,23 @@ const DATE = '2026.01.02';
 const END_TIME = Date.UTC(2026, 0, 2, 12) / 1000;
 const NAMES = { white: 'player-white', black: 'player-black' };
 const rating = (value) => (value === undefined ? undefined : Math.round(value / 100) * 100);
-const save = (path, value) => writeFileSync(new URL(`../packages/${path}`, import.meta.url), `${JSON.stringify(value, null, 2)}\n`);
+const rawGames = raw.pubapi ? [raw.pubapi.game, ...raw.pubapi.sampleGames] : [];
+const people = [...Object.values(raw.callback?.players ?? {}), ...rawGames.flatMap((game) => [game.white, game.black])];
+const secrets = [
+  raw.gameId,
+  ...people.flatMap((person) => [person.username, person.uuid]),
+  ...rawGames.flatMap((game) => [game.uuid, game.url.split('/').pop()]),
+].filter(Boolean);
+
+/** Refuses to write a fixture that still contains any real name or id. */
+function save(path, value) {
+  const text = `${JSON.stringify(value, null, 2)}\n`;
+  const visible = text.toLowerCase();
+  const leaks = secrets.filter((secret) => visible.includes(String(secret).toLowerCase()));
+  if (leaks.length) throw new Error(`${path}: ${leaks.length} real identifiers would leak`);
+  writeFileSync(new URL(`../packages/${path}`, import.meta.url), text);
+  console.log(`${path}: clean, checked against ${new Set(secrets).size} identifiers`);
+}
 
 let callback = null;
 if (raw.callback) {
@@ -43,7 +59,6 @@ if (raw.pubapi) {
     publicGame[side].username = NAMES[side];
     publicGame[side].rating = rating(publicGame[side].rating);
   }
-  const games = [raw.pubapi.game, ...raw.pubapi.sampleGames];
-  save(`core/test/fixtures/tcn-${name}.json`, games.map((game) => ({ tcn: game.tcn, uci: uciFromPgn(game.pgn).join(' ') })));
+  save(`core/test/fixtures/tcn-${name}.json`, rawGames.map((game) => ({ tcn: game.tcn, uci: uciFromPgn(game.pgn).join(' ') })));
 }
 save(`adapters/test/fixtures/${name}.json`, { callback, publicGame });
