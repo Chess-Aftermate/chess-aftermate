@@ -147,12 +147,12 @@ Requirements use MUST for v1 scope and SHOULD for nice-to-have within the same p
 ### FR-2 Engine
 
 - **FR-2.1** Bundle Stockfish 17 or newer compiled to WebAssembly, with the small (“lite”) NNUE network. No engine code is downloaded at runtime (MV3 forbids remote code).
-- **FR-2.2** Use the multi-threaded build when `self.crossOriginIsolated` is true; otherwise fall back to the single-threaded build. Log which build loaded.
-- **FR-2.3** Run an `EnginePool` of `clamp(hardwareConcurrency - 1, 1, 6)` workers. Each worker runs one engine with `Threads=1` and `Hash=16`. Total memory MUST stay under 400 MB.
+- **FR-2.2** Ship only the single-threaded build. Parallelism comes from the worker pool (FR-2.3). *Changed after Phase 0: the threaded build was slower, see `docs/SPIKE.md`.*
+- **FR-2.3** Run an `EnginePool` of `clamp(hardwareConcurrency - 1, 1, 6)` workers. Each worker runs one single-threaded engine with `Hash=16`. Total memory MUST stay under 400 MB.
 - **FR-2.4** A `UciClient` wraps each worker: handshake (`uci`, `isready`), `setoption`, `position fen <fen>`, `go nodes <n>`, `stop`. It parses `info` lines for `depth`, `seldepth`, `multipv`, `score cp|mate`, `nodes`, `nps` and `pv`, and keeps the last line per `multipv` before `bestmove`.
 - **FR-2.5** Searches use a node limit, never a time limit. The same input and engine build MUST give the same output on any machine, which makes results cacheable.
 - **FR-2.6** A watchdog MUST stop a search that runs 3 times longer than expected, restart a crashed worker, and requeue its job once.
-- **FR-2.7** On first run, a benchmark searches the start position for 1,000,000 nodes and stores nodes per second (nps). Node budgets scale from it (FR-3.3).
+- **FR-2.7** On first run, a benchmark searches the start position for 1,000,000 nodes and stores the median nodes per second (nps) of several runs, rounded down to a multiple of 50,000 so budgets and cache keys stay stable. Node budgets scale from it (FR-3.3).
 - **FR-2.8** All scores are stored from White’s point of view. Mate scores keep their sign and distance.
 
 ### FR-3 Analysis pipeline
@@ -445,7 +445,7 @@ The stack is TypeScript end to end, built with WXT, with a small UI library so t
 | Styling | Plain CSS with custom properties | n/a | Light and dark themes, no build step |
 | Chess rules | `chess.js` | BSD-2 | Move generation, SAN, FEN, PGN |
 | Board | `cm-chessboard` | MIT | Arrows and markers, no GPL coupling of its own |
-| Engine | Stockfish 17+ WASM lite builds (for example the `stockfish` npm package) | GPL-3.0 | Strongest free engine; single- and multi-threaded builds |
+| Engine | Stockfish 17+ WASM lite builds (for example the `stockfish` npm package) | GPL-3.0 | Strongest free engine |
 | Storage | `idb` | ISC | Promise wrapper for IndexedDB |
 | Validation | `zod` | MIT | Check undocumented API responses |
 | Eval graph | Hand-rolled SVG | n/a | Under 200 lines, full control |
@@ -520,8 +520,6 @@ WXT generates this from `wxt.config.ts`. The built `manifest.json` MUST match it
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
   },
-  "cross_origin_embedder_policy": { "value": "require-corp" },
-  "cross_origin_opener_policy": { "value": "same-origin" },
   "web_accessible_resources": []
 }
 ```
@@ -529,9 +527,8 @@ WXT generates this from `wxt.config.ts`. The built `manifest.json` MUST match it
 Notes for the implementer:
 
 - `chrome.sidePanel.setPanelBehavior({ openPanelOnActionClick: true })` in the background script is the simplest way to open the panel from the icon.
-- The COOP and COEP keys make extension pages cross-origin isolated so the threaded engine can use `SharedArrayBuffer`. Phase 0 MUST confirm that `crossOriginIsolated` is true inside the side panel and its workers. If not, ship the single-threaded build only.
-- With COEP set, every fetch from the side panel needs a CORS-enabled response. Fetches to chess.com go through the host permission; confirm they still succeed in Phase 0.
-- Keep the package under 30 MB. The lite NNUE network is roughly 6 to 7 MB.
+- No COOP or COEP keys: the single-threaded engine does not need `SharedArrayBuffer`.
+- Keep the package under 30 MB. The single-threaded lite engine is about 1.9 MB, network included.
 
 ## Non-functional requirements
 
@@ -543,7 +540,7 @@ The budgets below are measured on a reference laptop (4 cores, 8 threads, 8 GB R
 | --- | --- | --- |
 | NFR-P1 | Side panel first paint after click | 300 ms or less |
 | NFR-P2 | Game fetched and board shown | 1.5 s or less (p50), 4 s (p95) |
-| NFR-P3 | Engine workers ready (WASM + NNUE loaded) | 1.5 s or less, started in parallel with the fetch |
+| NFR-P3 | Engine workers ready (WASM + NNUE loaded) | 1.5 s or less, started only after the game has a confirmed final result (FR-1.6, AC-3) |
 | NFR-P4 | Pass 1 complete (full eval graph) | 5 s or less (p50) |
 | NFR-P5 | Pass 2 complete (final labels) | 30 s or less (p50), 60 s (p95) |
 | NFR-P6 | Cached review shown | 200 ms or less |
@@ -611,7 +608,7 @@ The pure `core` package carries most of the risk and most of the tests. Network 
 ### Required unit cases (non-exhaustive)
 
 - `W(0) = 50`; `W(+300)` is about 75; mate for White gives 100, for Black 0.
-- A move from +800 to +500 for the mover is Excellent or Good, not a Mistake.
+- A move from +800 to +500 for the mover is not a Mistake or Blunder (it loses 8.7 points, an Inaccuracy).
 - A move from +50 to -300 is a Blunder.
 - The only legal move is Forced even if it loses.
 - A queen sacrifice that is the engine’s best move, from an equal position, is Brilliant.
@@ -648,8 +645,8 @@ Goal: prove the three risky assumptions before building on them.
 - [ ] Scaffold the pnpm monorepo and WXT extension; the side panel opens from the icon.
 - [ ] Call the callback endpoint and the public API for 5 real finished games (live and daily); save responses as fixtures; write down the exact response shapes.
 - [ ] Write the TCN decoder and check it against the PGNs from the public API.
-- [ ] Load Stockfish WASM in a worker from the side panel; log `crossOriginIsolated`, threaded or not, and nps from `go nodes 1000000`.
-- [ ] Confirm chess.com fetches still work with COEP enabled.
+- [ ] Load Stockfish WASM in a worker from the side panel; log nps from `go nodes 1000000`.
+- [ ] Confirm chess.com fetches work from the side panel.
 - [ ] Write `docs/SPIKE.md` with findings and any changes to FR-1, FR-2 or the NFR budgets.
 
 **Gate 0:** game data is reachable from at least two sources, the engine runs in the panel, and measured nps makes NFR-P4 reachable.
@@ -704,7 +701,6 @@ The largest risk is depending on chess.com’s undocumented endpoint; the resolv
 | Public API lags behind just-finished games | Medium | Medium | Callback first; show “Game not published yet, retry in a minute” with auto-retry |
 | Chess.com changes page markup | High | Low | DOM scrape is the third source only; contract tests on saved HTML |
 | Extension seen as a cheating aid | Low | High | Hard guard against analysing unfinished games (FR-1.6); say so in the store listing |
-| Threaded WASM unavailable | Low | Medium | Single-threaded build; worker pool still gives parallelism |
 | Slow devices miss budgets | Medium | Medium | Benchmark-scaled node budgets; Fast mode; progressive results |
 | Labels feel wrong to users | Medium | High | Reference set, tunable config, conservative Brilliant rule, “Why this label?” tooltip showing the numbers |
 | Store rejection | Low | High | Minimal permissions, no remote code, clear privacy statement, original branding |
@@ -720,7 +716,6 @@ The largest risk is depending on chess.com’s undocumented endpoint; the resolv
 
 - [ ] Does the callback endpoint answer without a logged-in session, and for daily games? (Phase 0)
 - [ ] How fast does the public API list a just-finished game? (Phase 0)
-- [ ] Is cross-origin isolation available in the side panel on Chrome 116+ with chess.com fetches still working? (Phase 0)
 - [ ] Should the review show an “estimated game rating”? It is popular but hard to make honest; leave out of v1 unless the reference set supports a credible mapping.
 - [ ] Final product name and icon set.
 

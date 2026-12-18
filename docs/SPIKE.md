@@ -22,13 +22,13 @@ Machine: Intel(R) Core(TM) i5-1035G4 CPU @ 1.10GHz, 4 cores, 8 threads, 8 GB RAM
 
 Memory (NFR-P8) has not been measured.
 
-## Proposed PRD changes
+## PRD changes
 
-Each needs a decision at Gate 0.
+Agreed on 18 December 2026 and applied to the PRD.
 
-1. **Ship only the single-threaded build (FR-2.2, manifest).** FR-2.3 already uses one thread per worker, so the threaded build adds nothing, and it misses NFR-P4. Dropping it also removes the COOP and COEP manifest keys.
+1. **Ship only the single-threaded build (FR-2.2, manifest).** FR-2.3 already uses one thread per worker, so the threaded build adds nothing, and it misses NFR-P4. Dropping it also removed the COOP and COEP manifest keys.
 2. **Start workers only after a final result is confirmed (NFR-P3).** Starting them alongside the fetch conflicts with FR-1.6 and AC-3. It costs about 0.4 s.
-3. **Reword one required unit case.** +800 to +500 loses 8.7 win-percentage points, which section 5 labels Inaccuracy, but the test expects Excellent or Good. Proposed: "not a Mistake or Blunder".
+3. **Reword one required unit case.** +800 to +500 loses 8.7 win-percentage points, which section 5 labels Inaccuracy, but the test expected Excellent or Good. It now says "not a Mistake or Blunder". The thresholds are unchanged.
 4. **Round the benchmark speed (FR-2.7).** Rounding down to 50k nps keeps node budgets, and so cache keys, stable between benchmarks.
 
 ## chess.com access
@@ -39,8 +39,7 @@ Each needs a decision at Gate 0.
 | Does the callback endpoint answer, for live and daily games? | Pending capture |
 | Does it answer without a logged-in session? | Pending capture |
 | How soon does the public API list a finished game? | Pending capture |
-| Do fetches work from the side panel, with and without COEP? | Work against mocked responses. Pending for the real site. |
-| Is `crossOriginIsolated` true in the real side panel? | True for the panel page opened in a tab. Pending for the side panel itself. |
+| Do fetches work from the side panel? | Work against mocked responses. Pending for the real site. |
 | Response shapes and Zod schemas | Pending capture |
 | TCN decoder against real games | Passes hand-encoded cases. Pending for real games. |
 

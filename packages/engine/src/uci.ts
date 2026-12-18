@@ -88,8 +88,7 @@ export class UciClient {
     const timer = setTimeout(() => this.#fail(new Error('Engine did not start in time')), ENGINE_CONFIG.startupTimeoutMs);
     try {
       await this.#sendAndWait(['uci'], (line) => line === 'uciok');
-      // The single-threaded build has no effect for Threads; the threaded one must still use 1 (FR-2.3).
-      await this.#sync([`setoption name Hash value ${ENGINE_CONFIG.hashMb}`, 'setoption name Threads value 1']);
+      await this.#sync([`setoption name Hash value ${ENGINE_CONFIG.hashMb}`]);
     } finally {
       clearTimeout(timer);
     }

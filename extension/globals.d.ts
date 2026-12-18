@@ -1,2 +1,2 @@
-/** True only in the Phase 0 capture builds. */
+/** True only in the Phase 0 capture build. */
 declare const __CAPTURE__: boolean;

@@ -1,7 +1,7 @@
 import { join } from 'node:path';
 import { test as base, chromium, type BrowserContext, type Page } from '@playwright/test';
 
-export type BuildMode = 'production' | 'capture' | 'capture-no-coep';
+export type BuildMode = 'production' | 'capture';
 
 interface Extension {
   context: BrowserContext;

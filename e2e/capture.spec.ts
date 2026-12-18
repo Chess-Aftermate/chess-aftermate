@@ -33,19 +33,13 @@ async function captureFrom(context: BrowserContext, panel: Page): Promise<void> 
   await panel.evaluate(() => document.getElementById('capture')!.click());
 }
 
-for (const mode of ['capture', 'capture-no-coep'] as const) {
-  test.describe(mode, () => {
-    test.use({ mode });
-
-    test('saves both responses for a finished game', async ({ extension: { context, panel } }) => {
-      await mockSite(context, '1-0');
-      const download = panel.waitForEvent('download');
-      await captureFrom(context, panel);
-      const saved = JSON.parse(await readFile(await (await download).path(), 'utf8'));
-      expect(saved).toMatchObject({ gameId: '7', type: 'live', pubapi: { game: { url: GAME_URL } } });
-    });
-  });
-}
+test('saves both responses for a finished game', async ({ extension: { context, panel } }) => {
+  await mockSite(context, '1-0');
+  const download = panel.waitForEvent('download');
+  await captureFrom(context, panel);
+  const saved = JSON.parse(await readFile(await (await download).path(), 'utf8'));
+  expect(saved).toMatchObject({ gameId: '7', type: 'live', pubapi: { game: { url: GAME_URL } } });
+});
 
 test('finds the game through the page usernames when the callback fails', async ({ extension: { context, panel } }) => {
   await mockSite(context, null);

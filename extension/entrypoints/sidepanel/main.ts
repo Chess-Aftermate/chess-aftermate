@@ -4,7 +4,7 @@ import { BENCH_GAME_PGN, runBench, webTransport, workerCount } from '@ogr/engine
 import { READ_USERNAMES } from '../../lib/messages.ts';
 
 const PASS_2_SAMPLE = 12;
-const ENGINES = { single: 'stockfish-19-lite-single.js', threaded: 'stockfish-19-lite.js' };
+const ENGINE_SCRIPT = 'engine/stockfish-19-lite-single.js';
 
 const element = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const status = element('status');
@@ -14,7 +14,6 @@ const report: Record<string, unknown> = {
   version: chrome.runtime.getManifest().version,
   mode: import.meta.env.MODE,
   userAgent: navigator.userAgent,
-  crossOriginIsolated: self.crossOriginIsolated,
   hardwareConcurrency: navigator.hardwareConcurrency,
 };
 const render = (): void => {
@@ -37,17 +36,13 @@ async function exclusive(action: () => Promise<string>): Promise<void> {
 /** Uses the start position and a 1999 game bundled with the extension, never the open tab. */
 async function bench(): Promise<string> {
   const fens = positionsFromUci(uciFromPgn(BENCH_GAME_PGN)).filter((p) => !p.terminal).map((p) => p.fen);
-  const run = (script: string): ReturnType<typeof runBench> =>
-    runBench({
-      fens,
-      workers: workerCount(navigator.hardwareConcurrency),
-      pass2Sample: PASS_2_SAMPLE,
-      createTransport: () => webTransport(chrome.runtime.getURL(`engine/${script}`)),
-      onStep: (step) => (status.textContent = `${step}...`),
-    });
-  report.single = await run(ENGINES.single);
-  render();
-  if (self.crossOriginIsolated) report.threaded = await run(ENGINES.threaded);
+  report.engine = await runBench({
+    fens,
+    workers: workerCount(navigator.hardwareConcurrency),
+    pass2Sample: PASS_2_SAMPLE,
+    createTransport: () => webTransport(chrome.runtime.getURL(ENGINE_SCRIPT)),
+    onStep: (step) => (status.textContent = `${step}...`),
+  });
   return 'Engine test done.';
 }
 
