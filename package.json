@@ -11,12 +11,13 @@
   "scripts": {
     "dev": "wxt extension",
     "build": "wxt build extension",
-    "build:isolated": "wxt build extension --mode isolated",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "bench": "node scripts/bench.mjs"
+    "bench": "node scripts/bench.mjs",
+    "build:capture": "wxt build extension --mode capture",
+    "build:capture-no-coep": "wxt build extension --mode capture-no-coep"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
