@@ -3,22 +3,14 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
-    <title>Open Game Review: diagnostics</title>
-    <style>
-      :root { color-scheme: light dark; }
-      body { font: 14px/1.5 system-ui, sans-serif; margin: 12px; }
-      h1 { font-size: 16px; }
-      button { font: inherit; padding: 6px 12px; margin: 0 4px 8px 0; }
-      pre { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 12px; }
-    </style>
+    <title>Open Game Review</title>
+    <link rel="stylesheet" href="./style.css" />
   </head>
   <body>
-    <h1>Phase 0 diagnostics</h1>
-    <button id="bench" type="button">Run engine test</button>
-    <button id="capture" type="button" hidden>Capture this game</button>
-    <button id="copy" type="button">Copy report</button>
-    <p id="status" role="status"></p>
-    <pre id="report"></pre>
-    <script type="module" src="./main.ts"></script>
+    <!-- Painted before any script runs, then replaced by the app. -->
+    <div id="app">
+      <div class="skeleton" aria-hidden="true"><div></div><div></div><div class="square"></div></div>
+    </div>
+    <script type="module" src="./main.tsx"></script>
   </body>
 </html>

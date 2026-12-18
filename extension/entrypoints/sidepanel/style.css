@@ -1,0 +1,121 @@
+@import 'cm-chessboard/assets/chessboard.css';
+@import 'cm-chessboard/assets/extensions/arrows/arrows.css';
+@import 'cm-chessboard/assets/extensions/markers/markers.css';
+
+:root {
+  color-scheme: light dark;
+  --bg: #ffffff;
+  --surface: #f2f3f5;
+  --text: #1c1e22;
+  --muted: #575d68;
+  --line: #d5d8de;
+  --accent: #1f5f8b;
+  --on-accent: #ffffff;
+  --square-light: #e9e5da;
+  --square-dark: #8ea3ad;
+  --best: #0f6e63;
+  --excellent: #2c62a3;
+  --good: #56657a;
+  --inaccuracy: #85590a;
+  --mistake: #b0440f;
+  --blunder: #a01a52;
+  --forced: #4a4f59;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #1b1d21;
+    --surface: #282b31;
+    --text: #eceef1;
+    --muted: #abb1bc;
+    --line: #3d424b;
+    --accent: #8cc4ea;
+    --on-accent: #10212e;
+  }
+}
+
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text); font: 14px/1.45 system-ui, sans-serif; }
+main { display: grid; gap: 10px; padding: 10px; }
+footer { display: flex; gap: 8px; align-items: center; padding: 0 10px 12px; }
+h1, h2, p { margin: 0; }
+h1 { font-size: 15px; overflow-wrap: anywhere; }
+header p, .note, small { color: var(--muted); font-size: 12px; }
+
+button { font: inherit; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 5px 10px; cursor: pointer; }
+button:disabled { opacity: 0.45; cursor: default; }
+button.primary { justify-self: start; background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+button.quiet { background: none; border-color: transparent; color: var(--muted); font-size: 12px; padding-inline: 4px; text-decoration: underline; }
+:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+.offer { display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 10px; background: var(--surface); border-bottom: 1px solid var(--line); }
+
+.paste { display: grid; gap: 6px; justify-items: start; }
+.paste textarea { width: 100%; resize: vertical; font: 12px/1.4 ui-monospace, monospace; color: inherit; background: var(--surface); border: 1px solid var(--line); border-radius: 6px; padding: 8px; }
+
+.progress { display: grid; gap: 4px; font-size: 12px; }
+progress { width: 100%; height: 8px; accent-color: var(--accent); }
+
+.summary { width: 100%; border-collapse: collapse; background: var(--surface); border-radius: 8px; font-variant-numeric: tabular-nums; }
+.summary th, .summary td { padding: 2px 10px; font-weight: 400; text-align: center; }
+.summary tbody th { display: flex; align-items: center; gap: 6px; text-align: left; }
+.summary thead { color: var(--muted); font-size: 12px; }
+.summary .accuracy > * { padding-block: 4px; font-weight: 600; font-size: 15px; }
+
+.label-icon { display: inline-block; flex: none; width: 16px; height: 16px; vertical-align: -3px; }
+.label-icon circle { fill: var(--label); }
+.label-icon path { fill: none; stroke: #fff; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.label-icon.best path { fill: #fff; stroke: none; }
+.best { --label: var(--best); }
+.excellent { --label: var(--excellent); }
+.good { --label: var(--good); }
+.inaccuracy { --label: var(--inaccuracy); }
+.mistake { --label: var(--mistake); }
+.blunder { --label: var(--blunder); }
+.forced { --label: var(--forced); }
+
+.board-row { display: grid; grid-template-columns: 24px 1fr; gap: 6px; }
+.board-view { position: relative; aspect-ratio: 1; min-width: 0; }
+.badge { position: absolute; width: 7%; aspect-ratio: 1; transform: translate(-62%, -38%); border-radius: 50%; box-shadow: 0 0 0 1.5px #fff; background: #fff; pointer-events: none; }
+.badge .label-icon { display: block; width: 100%; height: 100%; }
+
+.cm-chessboard.review .board .square.white { fill: var(--square-light); }
+.cm-chessboard.review .board .square.black { fill: var(--square-dark); }
+.cm-chessboard.review .coordinates { pointer-events: none; user-select: none; }
+.cm-chessboard.review .coordinates .coordinate { font-size: 7px; fill: #2f3b42; }
+.cm-chessboard .markers .marker.marker-last { fill: #e0b64a; opacity: 0.5; }
+.cm-chessboard .arrow-best .arrow-head { fill: #0f6e3c; }
+.cm-chessboard .arrow-best .arrow-line { stroke: #0f6e3c; stroke-linecap: round; opacity: 0.75; }
+.cm-chessboard .arrow-played .arrow-head { fill: #a3400f; }
+.cm-chessboard .arrow-played .arrow-line { stroke: #a3400f; stroke-linecap: round; opacity: 0.5; }
+
+.eval-bar { position: relative; overflow: hidden; background: #33373e; border: 1px solid var(--line); border-radius: 4px; }
+.eval-white { position: absolute; inset: auto 0 0; background: #f5f4f0; transition: height 0.2s; }
+.eval-bar.flipped .eval-white { inset: 0 0 auto; }
+.eval-text { position: absolute; inset: 50% 0 auto; transform: translateY(-50%); text-align: center; font-size: 9px; line-height: 14px; color: #1c1e22; background: #fffc; }
+
+.steps { display: flex; flex-wrap: wrap; gap: 6px; }
+.steps button { min-width: 40px; }
+
+.explanation { min-height: 84px; padding: 8px 10px; background: var(--surface); border-radius: 8px; }
+.explanation h2 { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 14px; }
+.explanation h2 span { font-weight: 400; }
+.explanation h2 small { margin-left: auto; font-weight: 400; }
+.explanation p { margin-top: 4px; overflow-wrap: anywhere; }
+
+.move-list { position: relative; max-height: 260px; margin: 0; padding: 4px; overflow-y: auto; list-style: none; border: 1px solid var(--line); border-radius: 8px; }
+.move-list li { display: grid; grid-template-columns: 34px 1fr 1fr; align-items: center; }
+.move-list .number { color: var(--muted); font-size: 12px; text-align: right; padding-right: 6px; }
+.move-list button { display: flex; align-items: center; gap: 6px; background: none; border-color: transparent; padding: 3px 6px; text-align: left; }
+.move-list button:hover { background: var(--surface); }
+.move-list button[aria-current] { background: var(--surface); border-color: var(--accent); font-weight: 600; }
+.move-list.running .label-icon { filter: grayscale(1); opacity: 0.6; }
+
+.skeleton { display: grid; gap: 10px; padding: 10px 0; }
+#app > .skeleton { padding: 10px; }
+.skeleton div { height: 20px; border-radius: 6px; background: var(--surface); }
+.skeleton .square { height: auto; aspect-ratio: 1; }
+
+@media (prefers-reduced-motion: reduce) { .eval-white { transition: none; } }

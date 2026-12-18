@@ -15,8 +15,13 @@ const SHAPES: { pattern: RegExp }[] = [
 ];
 
 export function parseGameUrl(url: string): GameRef | null {
-  const parsed = URL.canParse(url) ? new URL(url) : null;
-  if (parsed?.protocol !== 'https:' || !(CHESSCOM.hosts as readonly string[]).includes(parsed.hostname)) return null;
+  let parsed: URL;
+  try {
+    parsed = new URL(url);
+  } catch {
+    return null;
+  }
+  if (parsed.protocol !== 'https:' || !(CHESSCOM.hosts as readonly string[]).includes(parsed.hostname)) return null;
   for (const { pattern } of SHAPES) {
     const groups = pattern.exec(parsed.pathname)?.groups;
     if (groups?.id) return { id: groups.id, type: groups.type === 'daily' ? 'daily' : 'live' };

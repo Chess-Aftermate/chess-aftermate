@@ -1,4 +1,4 @@
-import { CHESSCOM } from '@ogr/adapters';
+import { CHESSCOM } from '@ogr/adapters/config';
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import { READ_USERNAMES } from '../lib/messages.ts';
 

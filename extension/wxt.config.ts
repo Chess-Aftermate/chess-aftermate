@@ -2,24 +2,25 @@ import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { defineConfig } from 'wxt';
 
-const engineDir = join(dirname(createRequire(import.meta.url).resolve('stockfish')), 'bin');
-const ENGINE_FILES = ['stockfish-19-lite-single.js', 'stockfish-19-lite-single.wasm'];
+const require = createRequire(import.meta.url);
+const engineDir = join(dirname(require.resolve('stockfish')), 'bin');
+const boardDir = join(import.meta.dirname, 'node_modules/cm-chessboard/assets');
 
-/**
- * Build modes:
- *   production  the PRD's target manifest
- *   capture     the same, plus the Phase 0 "Capture" button
- */
+const ENGINE_FILES = ['stockfish-19-lite-single.js', 'stockfish-19-lite-single.wasm'];
+// The library's default set, staunty, is CC BY-NC-SA and must not ship.
+const BOARD_FILES = ['pieces/standard.svg', 'extensions/arrows/arrows.svg', 'extensions/markers/markers.svg'];
+
 export default defineConfig({
   manifestVersion: 3,
   imports: false,
   hooks: {
-    // The engine ships in the package; nothing is downloaded at run time (NFR-S1).
+    // Everything ships in the package; nothing is downloaded at run time (NFR-S1).
     'build:publicAssets': (_wxt, files) => {
       for (const file of ENGINE_FILES) files.push({ absoluteSrc: join(engineDir, file), relativeDest: `engine/${file}` });
+      files.push({ absoluteSrc: join(import.meta.dirname, '../THIRD_PARTY_LICENSES.md'), relativeDest: 'THIRD_PARTY_LICENSES.md' });
+      for (const file of BOARD_FILES) files.push({ absoluteSrc: join(boardDir, file), relativeDest: `board/${file}` });
     },
   },
-  vite: ({ mode }) => ({ define: { __CAPTURE__: JSON.stringify(mode === 'capture') } }),
   manifest: {
     name: 'Open Game Review',
     description: 'Free chess game review with Stockfish, running in your browser.',

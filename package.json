@@ -15,8 +15,7 @@
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "bench": "node scripts/bench.mjs",
-    "build:capture": "wxt build extension --mode capture"
+    "bench": "node scripts/bench.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",
