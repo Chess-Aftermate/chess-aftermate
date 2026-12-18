@@ -1,3 +1,4 @@
+import { readdirSync, readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { decodeTcn, positionsFromUci, TcnError } from '../src/index.ts';
 
@@ -28,6 +29,14 @@ describe('decodeTcn', () => {
 
   it('decodes promotions for Black', () => {
     expect(decodeTcn('m{m~m}m^m_m#')).toEqual(['e2d1q', 'e2e1q', 'e2f1q', 'e2e1n', 'e2e1r', 'e2e1b']);
+  });
+
+  // Real games from captures: moves only, checked against the moves in chess.com's own PGN.
+  const dir = new URL('./fixtures/', import.meta.url);
+  it.each(readdirSync(dir))('matches the PGN of every game in %s (FR-1.3)', (file) => {
+    const games: { tcn: string; uci: string }[] = JSON.parse(readFileSync(new URL(file, dir), 'utf8'));
+    expect(games.length).toBeGreaterThan(0);
+    for (const { tcn, uci } of games) expect(decodeTcn(tcn).join(' ')).toBe(uci);
   });
 
   it.each([
