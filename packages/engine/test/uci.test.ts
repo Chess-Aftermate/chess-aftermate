@@ -32,7 +32,7 @@ describe('budgets', () => {
     expect(nodeBudget(1e9, PASS_2)).toBe(3_000_000);
   });
 
-  it('keeps one core free and stays within 1 to 6 workers', () => {
-    expect([1, 2, 4, 8, 32].map(workerCount)).toEqual([1, 1, 3, 6, 6]);
+  it('keeps one core free and stays within 1 to 4 workers', () => {
+    expect([1, 2, 4, 8, 32].map(workerCount)).toEqual([1, 1, 3, 4, 4]);
   });
 });

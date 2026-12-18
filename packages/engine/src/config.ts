@@ -1,7 +1,8 @@
 export const ENGINE_CONFIG = {
   hashMb: 16,
   minWorkers: 1,
-  maxWorkers: 6,
+  /** Keeps peak memory under the 400 MB budget (NFR-P8); see docs/SPIKE.md. */
+  maxWorkers: 4,
   startupTimeoutMs: 15_000,
 } as const;
 

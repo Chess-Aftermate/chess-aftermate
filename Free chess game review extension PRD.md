@@ -149,7 +149,7 @@ Requirements use MUST for v1 scope and SHOULD for nice-to-have within the same p
 
 - **FR-2.1** Bundle Stockfish 17 or newer compiled to WebAssembly, with the small (“lite”) NNUE network. No engine code is downloaded at runtime (MV3 forbids remote code).
 - **FR-2.2** Ship only the single-threaded build. Parallelism comes from the worker pool (FR-2.3). *Changed after Phase 0: the threaded build was slower, see `docs/SPIKE.md`.*
-- **FR-2.3** Run an `EnginePool` of `clamp(hardwareConcurrency - 1, 1, 6)` workers. Each worker runs one single-threaded engine with `Hash=16`. Total memory MUST stay under 400 MB.
+- **FR-2.3** Run an `EnginePool` of `clamp(hardwareConcurrency - 1, 1, 4)` workers. Each worker runs one single-threaded engine with `Hash=16`. Total memory MUST stay under 400 MB (measured as RAM in use).
 - **FR-2.4** A `UciClient` wraps each worker: handshake (`uci`, `isready`), `setoption`, `position fen <fen>`, `go nodes <n>`, `stop`. It parses `info` lines for `depth`, `seldepth`, `multipv`, `score cp|mate`, `nodes`, `nps` and `pv`, and keeps the last line per `multipv` before `bestmove`.
 - **FR-2.5** Searches use a node limit, never a time limit. The same input and engine build MUST give the same output on any machine, which makes results cacheable.
 - **FR-2.6** A watchdog MUST stop a search that runs 3 times longer than expected, restart a crashed worker, and requeue its job once.

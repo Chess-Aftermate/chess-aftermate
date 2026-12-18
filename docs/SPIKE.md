@@ -1,6 +1,6 @@
 # Phase 0 spike findings
 
-Status: **Gate 0 conditions are met.** One decision is open: the maximum number of workers (see Memory). Daily games are deferred and were not tested.
+Status: **Gate 0 passed** on 18 December 2026, with at most 4 engine workers (see Memory). Daily games are deferred and were not tested.
 
 ## Engine
 
@@ -31,7 +31,7 @@ Peak memory of the panel's process during the engine test, in headless Chromium:
 | 5 | 407 MB | 761 MB | 3.3, 3.2, 3.2 s | 6.1 s |
 | 6 | 446 to 461 MB | 880 to 893 MB | 3.2, 3.2, 3.6 s | 4.5 s |
 
-**FR-2.3 contradicts itself:** it allows 6 workers and requires less than 400 MB. Proposed: at most 4 workers. On this 4-core machine, extra workers mostly share the same cores, so Pass 1 is no slower. The estimate for a full Pass 2 becomes about 16 s, still within 30 s. This reads the budget as RAM in use; reserved memory is over 400 MB at every size tested. The review UI will add to these figures.
+**FR-2.3 contradicted itself:** it allowed 6 workers and required less than 400 MB. The limit is now 4 workers. The first table above was measured with 6. On this 4-core machine, extra workers mostly share the same cores, so Pass 1 is no slower. The estimate for a full Pass 2 becomes about 16 s, still within 30 s. This reads the budget as RAM in use; reserved memory is over 400 MB at every size tested. The review UI will add to these figures.
 
 ### First paint (NFR-P1)
 
