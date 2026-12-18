@@ -112,6 +112,7 @@ The panel must work at its default width of about 360 px. The board scales to th
 | Game in progress | “Finish the game first. Analysis is disabled during play.” No engine runs. |
 | Fetching | Skeleton summary, spinner on the header |
 | Fetch failed | Reason in one line + “Paste PGN” + “Retry” |
+| Not listed by any source | “Game not published yet”, because it may be new or still in progress. No engine runs. |
 | Analysing | Progress bar with percent and seconds left; partial results visible |
 | Done | Full review; “Re-analyse deeper” in a menu |
 | Engine failed | “The engine could not start on this browser” + link to a help page |
@@ -153,7 +154,7 @@ Requirements use MUST for v1 scope and SHOULD for nice-to-have within the same p
 - **FR-2.4** A `UciClient` wraps each worker: handshake (`uci`, `isready`), `setoption`, `position fen <fen>`, `go nodes <n>`, `stop`. It parses `info` lines for `depth`, `seldepth`, `multipv`, `score cp|mate`, `nodes`, `nps` and `pv`, and keeps the last line per `multipv` before `bestmove`.
 - **FR-2.5** Searches use a node limit, never a time limit. The same input and engine build MUST give the same output on any machine, which makes results cacheable.
 - **FR-2.6** A watchdog MUST stop a search that runs 3 times longer than expected, restart a crashed worker, and requeue its job once.
-- **FR-2.7** On first run, a benchmark searches the start position for 1,000,000 nodes and stores the median nodes per second (nps) of several runs, rounded down to a multiple of 50,000 so budgets and cache keys stay stable. Node budgets scale from it (FR-3.3).
+- **FR-2.7** After the first review, a benchmark searches the start position for 1,000,000 nodes and stores the median nodes per second (nps) of several runs, rounded down to a multiple of 50,000 so budgets and cache keys stay stable. Node budgets scale from it (FR-3.3). The first review does not wait for it, and uses the minimum budget of each pass.
 - **FR-2.8** All scores are stored from White’s point of view. Mate scores keep their sign and distance.
 
 ### FR-3 Analysis pipeline
@@ -298,7 +299,7 @@ Game accuracy per player:
 
 1. Build the win-percentage series for White over all plies.
 2. Window size `w = clamp(floor(plies / 10), 2, 8)`. For each move, weight = standard deviation of the series inside its window, clamped to 0.5 to 12. Volatile moments count more.
-3. `weighted` = weighted mean of the player’s move accuracies. `harmonic` = harmonic mean of the same values.
+3. `weighted` = weighted mean of the player’s move accuracies. `harmonic` = harmonic mean of the same values, each raised to at least 1 so that a move with accuracy 0 does not divide by zero.
 4. `accuracy = (weighted + harmonic) / 2`, shown to one decimal.
 
 Forced moves are excluded. Book moves count as 100. Label the score “Accuracy” only, never “CAPS”.
@@ -629,7 +630,7 @@ The pure `core` package carries most of the risk and most of the tests. Network 
 | AC-5 | All automatic sources fail | A review starts | The fetch-failed state shows with “Paste PGN” and the pasted PGN reviews correctly |
 | AC-6 | A review is complete | The user reopens the same game | The cached review shows within NFR-P6 |
 | AC-7 | A review is running | The user opens a different game in the tab | The old review stops and the panel offers the new one |
-| AC-8 | A completed review | The user presses the right arrow | The board advances one ply; label, arrows and explanation update |
+| AC-8 | A completed review | The user presses the right arrow | The board advances one ply; label, arrows and explanation update (in Phase 1 the explanation is the generic fallback) |
 | AC-9 | Any move labelled Inaccuracy or worse | It is selected | A one or two sentence explanation names the best move and “Show line” plays it |
 | AC-10 | A browser without cross-origin isolation | A review starts | The single-threaded engine runs and the review completes |
 | AC-11 | The reference set | The reference script runs | Targets in “Reference set” are met |
@@ -656,13 +657,13 @@ Goal: prove the three risky assumptions before building on them.
 
 Goal: a usable review with labels from Pass 1.
 
-- [ ] `core`: `winprob`, `pgn`, `tcn`, Best to Blunder thresholds, Forced, accuracy; unit tests.
-- [ ] `engine`: `UciClient`, `EnginePool`, benchmark, watchdog.
-- [ ] `adapters`: chess.com URL parser and resolver chain (callback, public API, manual PGN).
-- [ ] Orchestrator with Pass 1 and the event stream.
-- [ ] UI: header, board, eval bar, move list with labels, summary card, all states from section 3.
-- [ ] Fair-play guard (FR-1.6) with a test.
-- [ ] Playwright test for AC-1, AC-3, AC-5 and AC-8 against fixtures.
+- [x] `core`: `winprob`, `pgn`, `tcn`, Best to Blunder thresholds, Forced, accuracy; unit tests.
+- [x] `engine`: `UciClient`, `EnginePool`, benchmark, watchdog.
+- [x] `adapters`: chess.com URL parser and resolver chain (callback, public API, manual PGN).
+- [x] Orchestrator with Pass 1 and the event stream.
+- [x] UI: header, board, eval bar, move list with labels, summary card, all states from section 3.
+- [x] Fair-play guard (FR-1.6) with a test.
+- [x] Playwright test for AC-1, AC-3, AC-5 and AC-8 against fixtures.
 
 **Gate 1:** AC-1, AC-3, AC-5, AC-8 and AC-10 pass; NFR-P1 to P4 met on the reference laptop.
 
