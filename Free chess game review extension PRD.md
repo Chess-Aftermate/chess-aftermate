@@ -24,6 +24,7 @@ Chess.com limits full Game Review (move labels, accuracy, explanations) on free 
 - Live analysis during a game. The extension must never show engine output while a game is in progress (fair-play rule, see FR-1.6).
 - Exact reproduction of chess.com’s labels or CAPS score. The product approximates them with a published, transparent method.
 - Mobile browsers, Safari and Firefox (Firefox is Phase 3).
+- Daily (correspondence) games. Deferred for now; see FR-1.7.
 - User accounts, cloud sync or a paid tier.
 
 ### Success metrics
@@ -142,7 +143,7 @@ Requirements use MUST for v1 scope and SHOULD for nice-to-have within the same p
 - **FR-1.4** Network calls MUST time out after 5 s and retry once with backoff on 429 or 5xx. Requests run one at a time per host.
 - **FR-1.5** The PGN parser MUST accept standard PGN including comments, NAGs, clock tags (`{[%clk 0:09:58]}`) and variations (variations are ignored). Clock times SHOULD be kept and shown per move.
 - **FR-1.6 Fair play.** The extension MUST NOT start an engine for a game that has no final result (PGN result `*` or the callback reports it unfinished). It MUST NOT read any position from a live board while a game is in progress. This rule protects users from fair-play bans and keeps the extension within Chrome Web Store policy.
-- **FR-1.7** Daily (correspondence) games MUST follow the same rule: no analysis until the game is over.
+- **FR-1.7** Daily (correspondence) games are deferred. Their URLs MUST still be recognised, and the panel shows “Daily games are not supported yet” with the paste box. No request is made and no engine starts. `/game/{id}` is treated as a live game. When daily support is added, FR-1.6 applies unchanged.
 
 ### FR-2 Engine
 
@@ -596,11 +597,11 @@ The pure `core` package carries most of the risk and most of the tests. Network 
 | Adapter contract | Vitest + saved JSON/HTML fixtures | Each resolver source parses its saved response into the expected `GameRecord` | Every commit |
 | Reference set | Script in `core/test/reference` | Label agreement and accuracy error against hand-labelled games | Every PR touching `core` or engine budgets |
 | End to end | Playwright + unpacked extension | Open a mocked chess.com game page, click the icon, see a full review | Every PR |
-| Live smoke | Manual checklist | Real chess.com live and daily games, logged in and logged out | Before each release |
+| Live smoke | Manual checklist | Real chess.com live games, logged in and logged out | Before each release |
 
 ### Reference set
 
-- At least 30 games: 10 bullet or blitz, 10 rapid, 10 daily, ratings from 600 to 2200, including at least 5 games with a sacrifice and 5 decided by a blunder.
+- At least 30 games: 15 bullet or blitz, 15 rapid, ratings from 600 to 2200, including at least 5 games with a sacrifice and 5 decided by a blunder.
 - For each game, store the PGN and the expected label for every move in `fixtures/reference/*.json`. Expected labels come from a human reviewer, who may use the labels they saw in their own reviews as a guide. Do not scrape another site’s review output.
 - The report prints exact agreement, agreement within one category, a confusion matrix, and the mean absolute accuracy difference per player.
 - Targets: 80% exact, 95% within one category, Brilliant precision 70% or higher (a false Brilliant is worse than a missed one).
@@ -622,7 +623,7 @@ The pure `core` package carries most of the risk and most of the tests. Network 
 | ID | Given | When | Then |
 | --- | --- | --- | --- |
 | AC-1 | A finished live game page on chess.com | The user clicks the icon | The panel opens, the game loads with no paste, and the final review appears within the NFR-P5 budget |
-| AC-2 | A finished daily game page | The user clicks the icon | Same as AC-1 |
+| AC-2 | A daily game page | The user clicks the icon | The panel shows “Daily games are not supported yet” and the paste box; no engine starts |
 | AC-3 | A game in progress | The user clicks the icon | The panel shows the “Finish the game first” state and no engine worker starts |
 | AC-4 | The callback source returns an error | A review starts | The public API source is used and the review completes; the debug panel shows `source: pubapi` |
 | AC-5 | All automatic sources fail | A review starts | The fetch-failed state shows with “Paste PGN” and the pasted PGN reviews correctly |
@@ -642,12 +643,12 @@ There are four phases, each ending at a gate. Do not start a phase until the pre
 
 Goal: prove the three risky assumptions before building on them.
 
-- [ ] Scaffold the pnpm monorepo and WXT extension; the side panel opens from the icon.
-- [ ] Call the callback endpoint and the public API for 5 real finished games (live and daily); save responses as fixtures; write down the exact response shapes.
-- [ ] Write the TCN decoder and check it against the PGNs from the public API.
-- [ ] Load Stockfish WASM in a worker from the side panel; log nps from `go nodes 1000000`.
-- [ ] Confirm chess.com fetches work from the side panel.
-- [ ] Write `docs/SPIKE.md` with findings and any changes to FR-1, FR-2 or the NFR budgets.
+- [x] Scaffold the pnpm monorepo and WXT extension; the side panel opens from the icon.
+- [x] Call the callback endpoint and the public API for real finished live games; save responses as fixtures; write down the exact response shapes.
+- [x] Write the TCN decoder and check it against the PGNs from the public API.
+- [x] Load Stockfish WASM in a worker from the side panel; log nps from `go nodes 1000000`.
+- [x] Confirm chess.com fetches work from the side panel.
+- [x] Write `docs/SPIKE.md` with findings and any changes to FR-1, FR-2 or the NFR budgets.
 
 **Gate 0:** game data is reachable from at least two sources, the engine runs in the panel, and measured nps makes NFR-P4 reachable.
 
@@ -714,8 +715,8 @@ The largest risk is depending on chess.com’s undocumented endpoint; the resolv
 
 ### Open questions
 
-- [ ] Does the callback endpoint answer without a logged-in session, and for daily games? (Phase 0)
-- [ ] How fast does the public API list a just-finished game? (Phase 0)
+- [x] Does the callback endpoint answer without a logged-in session? Yes (Phase 0).
+- [x] How fast does the public API list a just-finished game? Within 7 s in the one case measured (Phase 0).
 - [ ] Should the review show an “estimated game rating”? It is popular but hard to make honest; leave out of v1 unless the reference set supports a credible mapping.
 - [ ] Final product name and icon set.
 

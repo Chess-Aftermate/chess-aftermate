@@ -16,7 +16,7 @@ const routes = (callback: unknown, games: unknown[] = [finished]): HttpClient =>
 const callbackWith = (Result: string, isFinished = Result !== '*') => ({
   game: { isFinished, pgnHeaders: { Result, White: 'ann', Black: 'bob' } },
 });
-const ref = { id: '7', types: ['live' as const] };
+const ref = { id: '7', type: 'live' as const };
 
 describe('captureGame', () => {
   it('records both sources for a finished game', async () => {

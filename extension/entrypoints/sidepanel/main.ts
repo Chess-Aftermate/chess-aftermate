@@ -50,6 +50,7 @@ async function capture(): Promise<string> {
   const [tab] = await chrome.tabs.query({ active: true, currentWindow: true });
   const ref = parseGameUrl(tab?.url ?? '');
   if (!tab?.id || !ref) return 'Open a finished chess.com game first.';
+  if (ref.type === 'daily') return 'Daily games are not supported yet.';
   const tabId = tab.id;
   status.textContent = 'Fetching...';
   const outcome = await captureGame(ref, createHttpClient({ fetch: fetch.bind(globalThis) }), () =>

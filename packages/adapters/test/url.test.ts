@@ -3,15 +3,15 @@ import { parseGameUrl } from '../src/index.ts';
 
 describe('parseGameUrl (FR-1.1)', () => {
   it.each([
-    ['https://www.chess.com/game/live/123', ['live']],
-    ['https://www.chess.com/game/daily/123', ['daily']],
-    ['https://www.chess.com/analysis/game/live/123', ['live']],
-    ['https://www.chess.com/analysis/game/daily/123?tab=review', ['daily']],
-    ['https://www.chess.com/analysis/game/live/123/review', ['live']],
-    ['https://www.chess.com/live/game/123', ['live']],
-    ['https://www.chess.com/game/123#0', ['live', 'daily']],
-  ])('%s', (url, types) => {
-    expect(parseGameUrl(url)).toEqual({ id: '123', types });
+    ['https://www.chess.com/game/live/123', 'live'],
+    ['https://www.chess.com/game/daily/123', 'daily'],
+    ['https://www.chess.com/analysis/game/live/123', 'live'],
+    ['https://www.chess.com/analysis/game/daily/123?tab=review', 'daily'],
+    ['https://www.chess.com/analysis/game/live/123/review', 'live'],
+    ['https://www.chess.com/live/game/123', 'live'],
+    ['https://www.chess.com/game/123#0', 'live'],
+  ])('%s', (url, type) => {
+    expect(parseGameUrl(url)).toEqual({ id: '123', type });
   });
 
   it.each([

@@ -18,7 +18,7 @@ export interface Attempt {
 export interface Capture {
   capturedAt: string;
   gameId: string;
-  type: GameType | null;
+  type: GameType;
   attempts: Attempt[];
   callback: unknown;
   pubapi: { game: unknown; sampleGames: unknown[] } | null;
@@ -70,15 +70,7 @@ export async function captureGame(
     }
   };
 
-  let callback: unknown = null;
-  let type: GameType | null = null;
-  for (const candidate of ref.types) {
-    callback = await attempt('callback', CHESSCOM.callbackUrl(candidate, ref.id));
-    if (callback) {
-      type = candidate;
-      break;
-    }
-  }
+  const callback = await attempt('callback', CHESSCOM.callbackUrl(ref.type, ref.id));
   const game = asObject(asObject(callback).game);
   const headers = asObject(game.pgnHeaders);
   if (headers.Result === '*' || game.isFinished === false) return { status: 'unfinished' };
@@ -95,7 +87,7 @@ export async function captureGame(
   }
   return {
     status: 'captured',
-    capture: { capturedAt: new Date().toISOString(), gameId: ref.id, type, attempts, callback, pubapi },
+    capture: { capturedAt: new Date().toISOString(), gameId: ref.id, type: ref.type, attempts, callback, pubapi },
   };
 }
 
