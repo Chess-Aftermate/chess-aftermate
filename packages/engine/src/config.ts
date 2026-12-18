@@ -4,6 +4,12 @@ export const ENGINE_CONFIG = {
   /** Keeps peak memory under the 400 MB budget (NFR-P8); see docs/SPIKE.md. */
   maxWorkers: 4,
   startupTimeoutMs: 15_000,
+  /** FR-2.6: a search may take this many times longer than expected. */
+  watchdogFactor: 3,
+  /** Never stop a search sooner than this, however fast the machine looked in the benchmark. */
+  watchdogMinMs: 10_000,
+  /** Assumed until the benchmark has run. Low on purpose. */
+  fallbackNps: 50_000,
 } as const;
 
 /** FR-2.7: the first-run benchmark. */

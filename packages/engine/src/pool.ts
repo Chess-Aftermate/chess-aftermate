@@ -1,17 +1,34 @@
+import { ENGINE_CONFIG } from './config.ts';
 import { UciClient, type EngineTransport, type SearchRequest, type SearchResult } from './uci.ts';
 
-/**
- * Runs searches on several single-threaded engines, in the order given.
- * Phase 0 version: the watchdog, restart and requeue of FR-2.6 arrive in Phase 1.
- */
-export class EnginePool {
-  readonly #clients: UciClient[];
+/** What the orchestrator needs from an engine. Tests and other engines can supply their own. */
+export interface Searcher {
+  run(requests: readonly SearchRequest[], onResult?: (index: number, result: SearchResult) => void): Promise<SearchResult[]>;
+  dispose(): void;
+}
 
-  private constructor(clients: UciClient[]) {
+interface PoolOptions {
+  /** Measured speed of one engine, for the watchdog. */
+  nps?: number | undefined;
+  watchdogMinMs?: number;
+}
+
+/** Runs searches on several single-threaded engines, in the order given. */
+export class EnginePool implements Searcher {
+  readonly #createTransport: () => EngineTransport;
+  readonly #clients: UciClient[];
+  readonly #nps: number;
+  readonly #watchdogMinMs: number;
+  #disposed = false;
+
+  private constructor(clients: UciClient[], createTransport: () => EngineTransport, options: PoolOptions) {
     this.#clients = clients;
+    this.#createTransport = createTransport;
+    this.#nps = options.nps ?? ENGINE_CONFIG.fallbackNps;
+    this.#watchdogMinMs = options.watchdogMinMs ?? ENGINE_CONFIG.watchdogMinMs;
   }
 
-  static async start(size: number, createTransport: () => EngineTransport): Promise<EnginePool> {
+  static async start(size: number, createTransport: () => EngineTransport, options: PoolOptions = {}): Promise<EnginePool> {
     const clients = Array.from({ length: size }, () => new UciClient(createTransport()));
     try {
       await Promise.all(clients.map((client) => client.init()));
@@ -19,22 +36,27 @@ export class EnginePool {
       clients.forEach((client) => client.dispose());
       throw error;
     }
-    return new EnginePool(clients);
+    return new EnginePool(clients, createTransport, options);
   }
 
-  get size(): number {
-    return this.#clients.length;
-  }
-
-  async run(requests: readonly SearchRequest[], onResult?: (index: number) => void): Promise<SearchResult[]> {
+  async run(
+    requests: readonly SearchRequest[],
+    onResult?: (index: number, result: SearchResult) => void,
+  ): Promise<SearchResult[]> {
     const results: SearchResult[] = new Array(requests.length);
     let next = 0;
+    let failed = false;
     await Promise.all(
-      this.#clients.map(async (client) => {
-        while (next < requests.length) {
+      this.#clients.map(async (_client, slot) => {
+        while (next < requests.length && !failed) {
           const index = next++;
-          results[index] = await client.search(requests[index]!);
-          onResult?.(index);
+          try {
+            results[index] = await this.#searchWithRetry(slot, requests[index]!);
+          } catch (error) {
+            failed = true; // the other engines finish their current search and stop
+            throw error;
+          }
+          onResult?.(index, results[index]);
         }
       }),
     );
@@ -42,6 +64,33 @@ export class EnginePool {
   }
 
   dispose(): void {
+    this.#disposed = true;
     this.#clients.forEach((client) => client.dispose());
+  }
+
+  /** FR-2.6: a crashed or stuck engine is replaced, and its job runs once more. */
+  async #searchWithRetry(slot: number, request: SearchRequest): Promise<SearchResult> {
+    try {
+      return await this.#search(slot, request);
+    } catch (error) {
+      if (this.#disposed) throw error;
+      this.#clients[slot]!.dispose();
+      const replacement = new UciClient(this.#createTransport());
+      this.#clients[slot] = replacement;
+      await replacement.init();
+      return this.#search(slot, request);
+    }
+  }
+
+  async #search(slot: number, request: SearchRequest): Promise<SearchResult> {
+    const client = this.#clients[slot]!;
+    const expectedMs = (request.nodes / this.#nps) * 1000;
+    const limit = Math.max(this.#watchdogMinMs, expectedMs * ENGINE_CONFIG.watchdogFactor);
+    const watchdog = setTimeout(() => client.dispose(), limit);
+    try {
+      return await client.search(request);
+    } finally {
+      clearTimeout(watchdog);
+    }
   }
 }

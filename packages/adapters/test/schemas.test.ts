@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { decodeTcn, isFinalResult, uciFromPgn } from '@ogr/core';
+import { decodeTcn, isFinalResult, parsePgn } from '@ogr/core';
 import { describe, expect, it } from 'vitest';
 import { callbackSchema, publicGameSchema } from '../src/index.ts';
 
@@ -14,7 +14,7 @@ describe.each(readdirSync(dir))('captured responses: %s', (file) => {
     expect(callback.game.isFinished).toBe(true);
     expect(isFinalResult(callback.game.pgnHeaders.Result)).toBe(true);
     expect(callback.game.moveList).toBe(publicGame.tcn);
-    expect(decodeTcn(callback.game.moveList)).toEqual(uciFromPgn(publicGame.pgn));
+    expect(decodeTcn(callback.game.moveList)).toEqual(parsePgn(publicGame.pgn).movesUci);
     expect(decodeTcn(callback.game.moveList)).toHaveLength(callback.game.plyCount);
   });
 

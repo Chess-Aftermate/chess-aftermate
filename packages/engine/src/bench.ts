@@ -4,6 +4,8 @@ import type { EngineTransport } from './uci.ts';
 
 const START_FEN = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
 
+const SPEED_TEST = { fen: START_FEN, nodes: BENCH_NODES, multipv: 1 };
+
 export interface BenchReport {
   workers: number;
   startupMs: number;
@@ -42,25 +44,32 @@ async function repeat<T>(work: () => Promise<T>): Promise<T[]> {
   return results;
 }
 
-const median = (values: readonly number[]): number => [...values].sort((a, b) => a - b)[values.length >> 1]!;
+export const median = (values: readonly number[]): number => [...values].sort((a, b) => a - b)[values.length >> 1]!;
 const perSecond = (nodes: number, ms: number): number => Math.round((nodes / ms) * 1000);
+
+/** FR-2.7: nodes per second of one engine on the start position, one value per run. */
+export async function measureSpeed(createTransport: () => EngineTransport, signal?: AbortSignal): Promise<number[]> {
+  const pool = await EnginePool.start(1, createTransport);
+  const stop = (): void => pool.dispose();
+  signal?.addEventListener('abort', stop);
+  try {
+    signal?.throwIfAborted();
+    return await repeat(async () => {
+      const [[result], ms] = await timed(() => pool.run([SPEED_TEST]));
+      return perSecond(result!.nodes, ms);
+    });
+  } finally {
+    signal?.removeEventListener('abort', stop);
+    pool.dispose();
+  }
+}
 
 /** Measures what Gate 0 needs: engine speed alone and in a pool, then the time of both passes. */
 export async function runBench(options: BenchOptions): Promise<BenchReport> {
   const { workers, createTransport, fens, pass2Sample, onStep } = options;
-  const speedTest = { fen: START_FEN, nodes: BENCH_NODES, multipv: 1 };
 
   onStep?.('Speed, 1 worker');
-  const solo = await EnginePool.start(1, createTransport);
-  let soloRuns: number[];
-  try {
-    soloRuns = await repeat(async () => {
-      const [[result], ms] = await timed(() => solo.run([speedTest]));
-      return perSecond(result!.nodes, ms);
-    });
-  } finally {
-    solo.dispose();
-  }
+  const soloRuns = await measureSpeed(createTransport);
   const soloNps = median(soloRuns);
 
   onStep?.(`Starting ${workers} workers`);
@@ -72,7 +81,7 @@ export async function runBench(options: BenchOptions): Promise<BenchReport> {
     const pass1Ms = await repeat(async () => (await timed(() => pool.run(pass1Requests)))[1]);
 
     onStep?.(`Speed, ${workers} workers`);
-    const [pooled, pooledMs] = await timed(() => pool.run(Array.from({ length: workers }, () => speedTest)));
+    const [pooled, pooledMs] = await timed(() => pool.run(Array.from({ length: workers }, () => SPEED_TEST)));
     const pooledNps = perSecond(pooled.reduce((sum, r) => sum + r.nodes, 0) / workers, pooledMs);
 
     onStep?.(`Pass 2, ${pass2Sample} positions`);

@@ -1,14 +1,5 @@
+import type { EngineLine } from '@ogr/core';
 import { ENGINE_CONFIG } from './config.ts';
-
-/** White's point of view (FR-2.8). */
-export type Score = { cp: number } | { mate: number };
-
-export interface EngineLine {
-  multipv: number;
-  score: Score;
-  depth: number;
-  pv: string[];
-}
 
 export interface SearchRequest {
   fen: string;

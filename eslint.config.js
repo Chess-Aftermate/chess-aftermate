@@ -6,6 +6,7 @@ const BROWSER_ONLY = ['window', 'document', 'chrome', 'browser', 'fetch', 'self'
 export default tseslint.config(
   { ignores: ['**/node_modules/**', '**/.output/**', '**/.wxt/**', 'coverage/**', 'playwright-report/**', 'test-results/**', 'captures/**'] },
   ...tseslint.configs.recommended,
+  { rules: { '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }] } },
   { files: ['**/*.mjs'], languageOptions: { globals: globals.node } },
   {
     // PRD appendix rule 3: core stays free of browser APIs.
