@@ -13,7 +13,9 @@ const routes = (callback: unknown, games: unknown[] = [finished]): HttpClient =>
     return url.endsWith('/archives') ? { archives: [MONTH] } : { games };
   }),
 });
-const callbackWith = (Result: string) => ({ game: { pgnHeaders: { Result, White: 'ann', Black: 'bob' } } });
+const callbackWith = (Result: string, isFinished = Result !== '*') => ({
+  game: { isFinished, pgnHeaders: { Result, White: 'ann', Black: 'bob' } },
+});
 const ref = { id: '7', types: ['live' as const] };
 
 describe('captureGame', () => {
@@ -24,8 +26,11 @@ describe('captureGame', () => {
     expect(readUsernames).not.toHaveBeenCalled();
   });
 
-  it('keeps nothing and makes no further request for an unfinished game (FR-1.6)', async () => {
-    const http = routes(callbackWith('*'));
+  it.each([
+    ['result is *', callbackWith('*')],
+    ['flag says unfinished', callbackWith('1-0', false)],
+  ])('keeps nothing and makes no further request for an unfinished game: %s (FR-1.6)', async (_name, callback) => {
+    const http = routes(callback);
     expect(await captureGame(ref, http, async () => [])).toEqual({ status: 'unfinished' });
     expect(http.getJson).toHaveBeenCalledTimes(1);
   });

@@ -49,11 +49,6 @@ export function describeShape(value: unknown, depth = 4): unknown {
   return value === null ? 'null' : typeof value;
 }
 
-/** The result in the callback's PGN headers, wherever the response nests them. */
-function callbackHeaders(response: unknown): Json {
-  return asObject(asObject(asObject(response).game).pgnHeaders);
-}
-
 export async function captureGame(
   ref: GameRef,
   http: HttpClient,
@@ -84,9 +79,10 @@ export async function captureGame(
       break;
     }
   }
-  const headers = callbackHeaders(callback);
-  if (headers.Result === '*') return { status: 'unfinished' };
-  const callbackFinal = isFinalResult(headers.Result);
+  const game = asObject(asObject(callback).game);
+  const headers = asObject(game.pgnHeaders);
+  if (headers.Result === '*' || game.isFinished === false) return { status: 'unfinished' };
+  const callbackFinal = game.isFinished === true && isFinalResult(headers.Result);
 
   const fromCallback = [headers.White, headers.Black].filter((name) => typeof name === 'string');
   const usernames = fromCallback.length ? fromCallback : await readUsernames();

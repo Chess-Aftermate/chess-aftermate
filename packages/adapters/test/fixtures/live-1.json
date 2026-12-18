@@ -1,0 +1,55 @@
+{
+  "callback": {
+    "game": {
+      "id": 1000000001,
+      "isFinished": true,
+      "isLiveGame": true,
+      "type": "chess",
+      "moveList": "gvZJlB5Qmu3Vbl!TkA6Efm0SAI90eg8!pxELiqWOjzXHIPYPcjOGmHQWdmWHmHGzqz4afa7RjqTCHmR5zH0qaq96qa6kgf5YmeClvlYpa4!3lvphvgLtemtmfehg",
+      "plyCount": 62,
+      "moveTimestamps": "5987,5979,5977,5955,5967,5935,5954,5899,5938,5815,5921,5770,5901,5684,5838,5435,5795,5397,5614,5327,5563,5079,5260,5037,5219,4826,5171,4400,5094,4371,5069,4349,4981,4245,4980,4115,4768,3830,4502,3361,4413,3261,4412,3210,4370,3109,4161,2805,3848,2431,3764,2361,3534,2324,3354,2285,3341,2242,3267,2206,3246,2171,3246",
+      "pgnHeaders": {
+        "Result": "0-1",
+        "White": "player-white",
+        "Black": "player-black",
+        "Date": "2026.01.02",
+        "WhiteElo": 1300,
+        "BlackElo": 1300,
+        "TimeControl": "600",
+        "ECO": "D02",
+        "FEN": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1"
+      }
+    },
+    "players": {
+      "top": {
+        "username": "player-black",
+        "color": "black",
+        "rating": 1300
+      },
+      "bottom": {
+        "username": "player-white",
+        "color": "white",
+        "rating": 1300
+      }
+    }
+  },
+  "publicGame": {
+    "url": "https://www.chess.com/game/live/1000000001",
+    "pgn": "[White \"player-white\"]\n[Black \"player-black\"]\n[Result \"0-1\"]\n\n1. Nf3 {[%clk 0:09:58.7]} 1... d5 {[%clk 0:09:57.9]} 2. d4 {[%clk 0:09:57.7]} 2... Nc6 {[%clk 0:09:55.5]} 3. e3 {[%clk 0:09:56.7]} 3... h6 {[%clk 0:09:53.5]} 4. Nbd2 {[%clk 0:09:55.4]} 4... Nf6 {[%clk 0:09:49.9]} 5. c4 {[%clk 0:09:53.8]} 5... Bg4 {[%clk 0:09:41.5]} 6. Be2 {[%clk 0:09:52.1]} 6... e6 {[%clk 0:09:37]} 7. c5 {[%clk 0:09:50.1]} 7... Be7 {[%clk 0:09:28.4]} 8. O-O {[%clk 0:09:43.8]} 8... O-O {[%clk 0:09:03.5]} 9. h3 {[%clk 0:09:39.5]} 9... Bf5 {[%clk 0:08:59.7]} 10. a3 {[%clk 0:09:21.4]} 10... a6 {[%clk 0:08:52.7]} 11. b4 {[%clk 0:09:16.3]} 11... b5 {[%clk 0:08:27.9]} 12. cxb6 {[%clk 0:08:46]} 12... cxb6 {[%clk 0:08:23.7]} 13. Bb2 {[%clk 0:08:41.9]} 13... a5 {[%clk 0:08:02.6]} 14. Bb5 {[%clk 0:08:37.1]} 14... Na7 {[%clk 0:07:20]} 15. Qe2 {[%clk 0:08:29.4]} 15... Nxb5 {[%clk 0:07:17.1]} 16. Qxb5 {[%clk 0:08:26.9]} 16... axb4 {[%clk 0:07:14.9]} 17. axb4 {[%clk 0:08:18.1]} 17... Rxa1 {[%clk 0:07:04.5]} 18. Rxa1 {[%clk 0:08:18]} 18... Qd6 {[%clk 0:06:51.5]} 19. Ba3 {[%clk 0:07:56.8]} 19... Ne4 {[%clk 0:06:23]} 20. Qe2 {[%clk 0:07:30.2]} 20... Qb8 {[%clk 0:05:36.1]} 21. b5 {[%clk 0:07:21.3]} 21... Bxa3 {[%clk 0:05:26.1]} 22. Rxa3 {[%clk 0:07:21.2]} 22... Rc8 {[%clk 0:05:21]} 23. Ra1 {[%clk 0:07:17]} 23... Rc2 {[%clk 0:05:10.9]} 24. Kf1 {[%clk 0:06:56.1]} 24... Qc7 {[%clk 0:04:40.5]} 25. Qe1 {[%clk 0:06:24.8]} 25... Nxd2+ {[%clk 0:04:03.1]} 26. Nxd2 {[%clk 0:06:16.4]} 26... Qh2 {[%clk 0:03:56.1]} 27. Ra8+ {[%clk 0:05:53.4]} 27... Kh7 {[%clk 0:03:52.4]} 28. Nf3 {[%clk 0:05:35.4]} 28... Qh1+ {[%clk 0:03:48.5]} 29. Ng1 {[%clk 0:05:34.1]} 29... Bd3+ {[%clk 0:03:44.2]} 30. Qe2 {[%clk 0:05:26.7]} 30... Bxe2+ {[%clk 0:03:40.6]} 31. Ke1 {[%clk 0:05:24.6]} 31... Qxg1# {[%clk 0:03:37.1]} 0-1\n",
+    "tcn": "gvZJlB5Qmu3Vbl!TkA6Efm0SAI90eg8!pxELiqWOjzXHIPYPcjOGmHQWdmWHmHGzqz4afa7RjqTCHmR5zH0qaq96qa6kgf5YmeClvlYpa4!3lvphvgLtemtmfehg",
+    "time_control": "600",
+    "time_class": "rapid",
+    "rules": "chess",
+    "end_time": 1767355200,
+    "white": {
+      "username": "player-white",
+      "rating": 1300,
+      "result": "checkmated"
+    },
+    "black": {
+      "username": "player-black",
+      "rating": 1300,
+      "result": "win"
+    }
+  }
+}

@@ -16,7 +16,7 @@ async function mockSite(context: BrowserContext, callbackResult: string | null):
     }
     if (url.includes('/callback/')) {
       if (!callbackResult) return route.fulfill({ status: 404 });
-      return route.fulfill({ json: { game: { pgnHeaders: { Result: callbackResult, White: 'ann', Black: 'bob' } } } });
+      return route.fulfill({ json: { game: { isFinished: callbackResult !== '*', pgnHeaders: { Result: callbackResult, White: 'ann', Black: 'bob' } } } });
     }
     if (url.endsWith('/archives')) return route.fulfill({ json: { archives: [MONTH] } });
     if (url === MONTH) return route.fulfill({ json: { games: [{ url: GAME_URL, pgn: '[Result "1-0"]' }] } });

@@ -41,7 +41,15 @@ Agreed on 18 December 2026 and applied to the PRD.
 | Does it answer without a logged-in session? | Pending capture |
 | How soon does the public API list a finished game? | Pending capture |
 | Do fetches work from the side panel? | Yes, for both sources. The public API took two requests, 1.4 s in total. |
-| Response shapes and Zod schemas | Pending capture |
-| TCN decoder against real games | Passes hand-encoded cases. Pending for real games. |
+| Response shapes and Zod schemas | Live: done, in `packages/adapters/src/chesscom/schemas.ts`. Daily: pending capture. |
+| TCN decoder against real games | Matches chess.com's PGN in all 21 captured games (1,085 plies), above the 20 games FR-1.3 asks for. These include castling, one en passant and four queen promotions. Underpromotions are covered by hand-encoded cases only. |
+
+What the live responses contain:
+
+- The callback has an explicit `isFinished` flag as well as `pgnHeaders.Result`. Both must say the game is over before anything is kept (FR-1.6).
+- The callback's `moveList` and the public API's `tcn` are the same string. The callback has no PGN text.
+- Callback clocks (`moveTimestamps`) are tenths of a second after each ply, with one extra value at the end for the side to move.
+- The callback names both players, so the public API fallback needs the page only when the callback fails.
+- The public API also returns chess.com's own accuracy scores. They are not read or stored: the PRD rules out using another site's review output.
 
 If chess.com shows a browser check to the extension as well, the extension reports it and stops. It does not retry or work around it.
