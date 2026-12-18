@@ -1,43 +1,100 @@
+import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { test as base, chromium, type BrowserContext, type Page } from '@playwright/test';
+import { test as base, chromium, type BrowserContext, type Page, type Worker } from '@playwright/test';
 
-export type BuildMode = 'production' | 'capture';
+const EXTENSION = join(import.meta.dirname, '..', 'extension', '.output', 'chrome-mv3');
+const fixture = (): { callback: Record<string, never>; publicGame: Record<string, never> } =>
+  JSON.parse(readFileSync(join(import.meta.dirname, '../packages/adapters/test/fixtures/live-1.json'), 'utf8'));
 
-interface Extension {
-  context: BrowserContext;
-  panel: Page;
-  /** Console errors and page errors seen so far. */
-  errors: string[];
-  /** Requests that tried to leave the machine and were stopped. */
-  blocked: string[];
+export const GAME_ID = '1000000001';
+export const GAME_URL = `https://www.chess.com/game/live/${GAME_ID}`;
+export const OTHER_GAME_URL = 'https://www.chess.com/game/live/1000000002';
+const API = 'https://api.chess.com/pub/player/player-white/games';
+
+export interface Site {
+  /** What each address answers: a JSON body, or a status code for a failure. */
+  callback: unknown;
+  archives: unknown;
+  month: unknown;
+  /** Every request the extension or its pages made. */
+  requests: string[];
 }
 
-/**
- * Loads a built extension and opens the side panel page in a tab. Playwright cannot open the real
- * side panel, so that part is on the manual checklist. No request ever reaches chess.com.
- */
-export const test = base.extend<{ mode: BuildMode; extension: Extension }>({
-  mode: ['capture', { option: true }],
-  extension: async ({ mode }, use) => {
-    const suffix = mode === 'production' ? '' : `-${mode}`;
-    const path = join(import.meta.dirname, '..', 'extension', '.output', `chrome-mv3${suffix}`);
+interface Fixtures {
+  context: BrowserContext;
+  worker: Worker;
+  site: Site;
+  errors: string[];
+  /**
+   * Opens a page in a tab, with the panel page behind it in another tab. Playwright cannot control the
+   * real side panel or mock its requests; smoke.spec.ts checks that it opens.
+   */
+  openPanel: (url: string) => Promise<{ tab: Page; panel: Page }>;
+}
+
+/** A saved, anonymised response that a test may change. */
+export const savedCallback = () => fixture().callback as unknown as {
+  game: { isFinished: boolean; pgnHeaders: { Result: string }; id: number };
+  players: { bottom: { color: string } };
+};
+
+/** Loads the built extension. chess.com is always mocked: no request leaves the machine. */
+export const test = base.extend<Fixtures>({
+  context: async ({}, use) => {
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
-      args: [`--disable-extensions-except=${path}`, `--load-extension=${path}`],
+      args: [
+        `--disable-extensions-except=${EXTENSION}`,
+        `--load-extension=${EXTENSION}`,
+        // A backstop: anything the mocks miss fails instead of reaching the internet.
+        '--host-resolver-rules=MAP * ~NOTFOUND',
+      ],
     });
-    const errors: string[] = [];
-    const blocked: string[] = [];
-    await context.route(/^https?:/, (route) => {
-      blocked.push(route.request().url());
-      return route.abort();
-    });
-    const worker = context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker'));
-    const panel = await context.newPage();
-    panel.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
-    panel.on('pageerror', (error) => errors.push(error.message));
-    await panel.goto(`chrome-extension://${new URL(worker.url()).host}/sidepanel.html`);
-    await use({ context, panel, errors, blocked });
+    await use(context);
     await context.close();
+  },
+  worker: async ({ context }, use) => {
+    await use(context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker')));
+  },
+  errors: async ({}, use) => use([]),
+  site: async ({ context }, use) => {
+    const { callback, publicGame } = fixture();
+    const site: Site = {
+      callback,
+      archives: { archives: [`${API}/2026/01`] },
+      month: { games: [publicGame] },
+      requests: [],
+    };
+    await context.route(/^https?:/, (route) => {
+      const url = route.request().url();
+      site.requests.push(url);
+      if (/^https:\/\/www\.chess\.com\/(game|play)\//.test(url)) {
+        const body = '<a href="/member/player-white">w</a><a href="/member/player-black">b</a>';
+        return route.fulfill({ contentType: 'text/html', body });
+      }
+      const answer = url.includes('/callback/live/game/')
+        ? site.callback
+        : url.endsWith('/archives')
+          ? site.archives
+          : url.startsWith(`${API}/2026/`)
+            ? site.month
+            : 404;
+      return typeof answer === 'number' ? route.fulfill({ status: answer }) : route.fulfill({ json: answer });
+    });
+    await use(site);
+  },
+  openPanel: async ({ context, worker, errors, site: _mocked }, use) => {
+    await use(async (url) => {
+      const panel = await context.newPage();
+      panel.on('console', (message) => message.type() === 'error' && errors.push(message.text()));
+      panel.on('pageerror', (error) => errors.push(error.message));
+      await panel.goto(`chrome-extension://${new URL(worker.url()).host}/sidepanel.html`);
+      const tab = await context.newPage();
+      await tab.goto(url);
+      // The game is the active tab now, as it is when the icon is clicked.
+      await panel.reload();
+      return { tab, panel };
+    });
   },
 });
 
