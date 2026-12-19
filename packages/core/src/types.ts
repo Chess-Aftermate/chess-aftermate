@@ -20,7 +20,7 @@ export interface Player {
 
 export interface GameRecord {
   site: 'chess.com' | 'pgn';
-  /** The site's id, or a hash of the moves for a pasted game. */
+  /** The site's id, or a hash of the text for a pasted game. */
   gameId: string;
   white: Player;
   black: Player;
@@ -36,9 +36,33 @@ export interface GameRecord {
   source: GameSource;
 }
 
-/** Phase 1 labels. Brilliant, Great, Miss and Book arrive in Phase 2. */
-export const MOVE_LABELS = ['best', 'excellent', 'good', 'inaccuracy', 'mistake', 'blunder', 'forced'] as const;
+/** In the order the summary lists them (FR-6.5). */
+export const MOVE_LABELS = [
+  'brilliant',
+  'great',
+  'best',
+  'excellent',
+  'good',
+  'book',
+  'inaccuracy',
+  'mistake',
+  'miss',
+  'blunder',
+  'forced',
+] as const;
 export type MoveLabel = (typeof MOVE_LABELS)[number];
+
+/** One move of a line that can be shown on the board. */
+export interface LineMove {
+  san: string;
+  uci: string;
+  fen: string;
+}
+
+export interface Explanation {
+  motif: string;
+  text: string;
+}
 
 export interface MoveReview {
   ply: number;
@@ -47,15 +71,19 @@ export interface MoveReview {
   uci: string;
   bestUci: string;
   bestSan: string;
-  /** The engine's main line from the position before the move, in SAN. */
-  bestLine: string[];
+  /** The engine's main line from the position before the move. */
+  bestLine: LineMove[];
   /** Win percentages for the mover. */
   winBefore: number;
   winAfter: number;
   loss: number;
   accuracy: number;
   label: MoveLabel;
-  explanation: string | null;
+  /** A label that needs a deeper search before it can be given. Only set while provisional. */
+  candidate: MoveLabel | null;
+  /** Both positions around the move have had the deeper search. */
+  deep: boolean;
+  explanation: Explanation | null;
 }
 
 export interface ReviewSummary {
@@ -64,6 +92,7 @@ export interface ReviewSummary {
   counts: Record<Side, Record<MoveLabel, number>>;
   /** Plies with the largest losses, worst first. */
   keyMoments: number[];
+  opening: { eco: string; name: string } | null;
 }
 
 export interface GameReview {

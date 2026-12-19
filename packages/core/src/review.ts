@@ -1,57 +1,102 @@
+import type { Move } from 'chess.js';
 import { gameAccuracy, moveAccuracy } from './accuracy.ts';
-import { classifyMove } from './classify.ts';
-import { sanLine, type GamePosition } from './positions.ts';
-import { MOVE_LABELS, type EngineLine, type MoveLabel, type MoveReview, type ReviewSummary, type Score, type Side } from './types.ts';
+import { classifyMove, measureMove } from './classify.ts';
+import { explainMove } from './explain.ts';
+import type { Opening } from './openings.ts';
+import { playLine, type GamePosition } from './positions.ts';
+import { findSacrifice, isRecapture, type Offer } from './sacrifice.ts';
+import { MOVE_LABELS, type EngineLine, type LineMove, type MoveLabel, type MoveReview, type ReviewSummary, type Score, type Side } from './types.ts';
 import { winPercent } from './winprob.ts';
 
 export const REVIEW_CONFIG = {
-  /** Length of the engine line kept with each move. */
+  /** Length of the engine line kept with each move (FR-5.3). */
   linePlies: 8,
-  /** Moves of the line quoted in the text. */
-  quotedPlies: 3,
   maxKeyMoments: 5,
   /** Smaller losses are never a key moment. */
   minKeyMomentLoss: 5,
+  bookAccuracy: 100,
 } as const;
 
-/** FR-5.2's generic fallback. The motif explanations arrive in Phase 2. */
-function explain(label: MoveLabel, bestLine: readonly string[]): string | null {
-  if (label === 'best' || label === 'forced' || !bestLine.length) return null;
-  return `Better was ${bestLine[0]}. The engine line: ${bestLine.slice(0, REVIEW_CONFIG.quotedPlies).join(' ')}.`;
-}
-
-export interface MoveInput {
-  before: GamePosition;
-  after: GamePosition;
-  uci: string;
-  /** Engine lines for `before`, best first. */
+/** A position with whatever the engine has found so far. */
+export interface AnalysedPosition {
+  position: GamePosition;
+  /** Best first. Empty until searched, and always empty for a finished position. */
   lines: readonly EngineLine[];
-  /** Score of `after`. */
-  scoreAfter: Score;
+  score: Score | null;
+  deep: boolean;
 }
 
-export function reviewMove({ before, after, uci, lines, scoreAfter }: MoveInput): MoveReview {
-  const judged = classifyMove({ mover: before.turn, legalMoves: before.legalMoves, played: uci, before: lines, after: scoreAfter });
-  const pv = lines[0]!.pv;
-  const bestLine = sanLine(before.fen, pv, REVIEW_CONFIG.linePlies);
+export const toLineMove = (move: Move): LineMove => ({ san: move.san, uci: move.lan, fen: move.after });
+
+/** Judges and explains the move that led to `ply`, or returns null while a score is missing. */
+export function reviewMove(game: readonly AnalysedPosition[], ply: number, bookPlies: number): MoveReview | null {
+  const before = game[ply - 1];
+  const after = game[ply];
+  const move = after?.position.move;
+  if (!before?.lines.length || !after?.score || !move) return null;
+
+  const mover = move.color;
+  const uci = move.lan;
+  const reply = after.lines[0]?.pv ?? [];
+  let sacrifice: Offer | null | undefined;
+  const deep = before.deep && after.deep;
+  const judged = classifyMove({
+    mover,
+    legalMoves: before.position.legalMoves,
+    played: uci,
+    before: before.lines,
+    after: after.score,
+    isBook: ply <= bookPlies,
+    deep,
+    previous: previousMove(game, ply),
+    isRecapture: isRecapture(before.position.move, move),
+    isSacrifice: () => (sacrifice ??= findSacrifice(before.position.fen, uci, reply)) !== null,
+  });
+  const { bestWin, playedWin, loss, label, candidate } = judged;
+  const best = playLine(before.position.fen, before.lines[0]!.pv, REVIEW_CONFIG.linePlies);
+  const explanation = explainMove({
+    label,
+    move,
+    best,
+    reply: playLine(after.position.fen, reply, REVIEW_CONFIG.linePlies),
+    scoreBefore: before.lines[0]!.score,
+    scoreAfter: after.score,
+    loss,
+    playedWin,
+    sacrifice: sacrifice ?? null,
+  });
   return {
-    ply: after.ply,
-    side: before.turn,
-    san: after.san!,
+    ply,
+    side: mover,
+    san: move.san,
     uci,
-    bestUci: pv[0]!,
-    bestSan: bestLine[0] ?? pv[0]!,
-    bestLine,
-    winBefore: judged.bestWin,
-    winAfter: judged.playedWin,
-    loss: judged.loss,
-    accuracy: moveAccuracy(judged.loss),
-    label: judged.label,
-    explanation: explain(judged.label, bestLine),
+    bestUci: before.lines[0]!.pv[0]!,
+    bestSan: best[0]?.san ?? before.lines[0]!.pv[0]!,
+    bestLine: best.map(toLineMove),
+    winBefore: bestWin,
+    winAfter: playedWin,
+    loss,
+    accuracy: label === 'book' ? REVIEW_CONFIG.bookAccuracy : moveAccuracy(loss),
+    label,
+    candidate,
+    deep,
+    explanation,
   };
 }
 
-export function summarise(moves: readonly MoveReview[], scores: readonly Score[]): ReviewSummary {
+/** What the opponent's last move gave away, for the Miss rule. */
+function previousMove(game: readonly AnalysedPosition[], ply: number): { loss: number; winBefore: number } | null {
+  const before = game[ply - 2];
+  const after = game[ply - 1];
+  const move = after?.position.move;
+  if (!before?.lines.length || !after?.score || !move) return null;
+  const { loss, bestWin } = measureMove({ mover: move.color, played: move.lan, before: before.lines, after: after.score });
+  return { loss, winBefore: 100 - bestWin };
+}
+
+const UNCOUNTED: readonly MoveLabel[] = ['forced', 'book'];
+
+export function summarise(moves: readonly MoveReview[], scores: readonly Score[], opening: Opening | null): ReviewSummary {
   const noCounts = (): Record<MoveLabel, number> =>
     Object.fromEntries(MOVE_LABELS.map((label) => [label, 0])) as Record<MoveLabel, number>;
   const counts: Record<Side, Record<MoveLabel, number>> = { w: noCounts(), b: noCounts() };
@@ -63,9 +108,10 @@ export function summarise(moves: readonly MoveReview[], scores: readonly Score[]
     ),
     counts,
     keyMoments: moves
-      .filter((move) => move.label !== 'forced' && move.loss > REVIEW_CONFIG.minKeyMomentLoss)
+      .filter((move) => !UNCOUNTED.includes(move.label) && move.loss > REVIEW_CONFIG.minKeyMomentLoss)
       .sort((a, b) => b.loss - a.loss)
       .slice(0, REVIEW_CONFIG.maxKeyMoments)
       .map((move) => move.ply),
+    opening,
   };
 }

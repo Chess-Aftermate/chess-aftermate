@@ -1,4 +1,5 @@
 import { Chess } from 'chess.js';
+import { hashText } from './hash.ts';
 import { isFinalResult } from './result.ts';
 import type { GameRecord, Player } from './types.ts';
 
@@ -17,13 +18,6 @@ export class PgnError extends Error {
 const CLOCK = /\[%clk (\d+):(\d+):(\d+(?:\.\d+)?)\]/;
 const RESULT_AT_END = /(1-0|0-1|1\/2-1\/2|\*)\s*$/;
 const STANDARD_VARIANTS = ['standard', 'chess', 'from position'];
-
-/** A short, stable id for a pasted game (FNV-1a). */
-function hash(text: string): string {
-  let value = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) value = Math.imul(value ^ text.charCodeAt(i), 0x01000193);
-  return (value >>> 0).toString(16).padStart(8, '0');
-}
 
 function player(name: string | undefined, elo: string | undefined, fallback: string): Player {
   const rating = Number(elo);
@@ -57,7 +51,7 @@ export function parsePgn(text: string): GameRecord {
   const movesUci = moves.map((m) => m.from + m.to + (m.promotion ?? ''));
   return {
     site: 'pgn',
-    gameId: hash(`${headers.FEN ?? ''} ${movesUci.join(' ')}`),
+    gameId: hashText(text.trim()),
     white: player(headers.White ?? undefined, headers.WhiteElo ?? undefined, 'White'),
     black: player(headers.Black ?? undefined, headers.BlackElo ?? undefined, 'Black'),
     result,

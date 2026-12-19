@@ -58,7 +58,65 @@ describe('classifyMove', () => {
     expect(move(0, 900, { before: [line('e2e4', { mate: 2 })] }).label).toBe('good');
   });
 
+  it('calls a known opening move Book, whatever the engine thinks', () => {
+    expect(move(50, -100, { isBook: true }).label).toBe('book');
+  });
+
   it('needs an engine line', () => {
     expect(() => move(0, 0, { before: [] })).toThrow();
+  });
+});
+
+describe('Great', () => {
+  const before = [line('e2e4', { cp: 20 }), line('a2a3', { cp: -400 }, 2)];
+  const only = (extra: Partial<MoveContext> = {}) => move(0, 20, { played: 'e2e4', before, deep: true, ...extra });
+
+  it('is the only move that keeps the result', () => {
+    expect(only()).toMatchObject({ label: 'great', candidate: null });
+    expect(only({ mover: 'b', before: before.map((l) => ({ ...l, score: { cp: -('cp' in l.score ? l.score.cp : 0) } })) }).label).toBe('great');
+  });
+
+  it('waits for the deeper search', () => {
+    expect(only({ deep: false })).toMatchObject({ label: 'best', candidate: 'great' });
+  });
+
+  it('is not a recapture, nor a choice between two wins', () => {
+    expect(only({ isRecapture: true })).toMatchObject({ label: 'best', candidate: null });
+    expect(only({ before: [line('e2e4', { cp: 1500 }), line('a2a3', { cp: 300 }, 2)] }).label).toBe('best');
+    expect(only({ before: [line('e2e4', { cp: 20 })] }).label).toBe('best');
+  });
+});
+
+describe('Brilliant', () => {
+  const offer = (from: number, to: number, extra: Partial<MoveContext> = {}) =>
+    move(from, to, { played: 'e2e4', before: [line('e2e4', { cp: from })], deep: true, isSacrifice: () => true, ...extra });
+
+  it('needs a sacrifice, a sound one, and a game still open', () => {
+    expect(offer(20, 20).label).toBe('brilliant');
+    expect(offer(20, 20, { isSacrifice: () => false }).label).toBe('best');
+    expect(offer(20, 20, { isRecapture: true }).label).toBe('best');
+    expect(offer(900, 900).label).toBe('best');
+    expect(offer(-200, -200).label).toBe('best');
+    expect(offer(50, -50, { played: 'a2a3' }).label).toBe('inaccuracy');
+  });
+
+  it('is never given on the quick search alone', () => {
+    expect(offer(20, 20, { deep: false })).toMatchObject({ label: 'best', candidate: 'brilliant' });
+  });
+});
+
+describe('Miss', () => {
+  const previous = { loss: 30, winBefore: 50 };
+
+  it('is a chance let go after the opponent slipped', () => {
+    expect(move(500, 20, { previous }).label).toBe('miss');
+  });
+
+  it('is not given when the move also loses, or nothing was on offer', () => {
+    expect(move(500, -400, { previous }).label).toBe('blunder');
+    expect(move(500, 450, { previous }).label).toBe('good');
+    expect(move(500, 20).label).toBe('blunder');
+    expect(move(500, 20, { previous: { loss: 5, winBefore: 80 } }).label).toBe('blunder');
+    expect(move(500, 20, { previous: { loss: 30, winBefore: 84 } }).label).toBe('blunder');
   });
 });

@@ -4,7 +4,7 @@ import { isFinalResult, positionsFromUci } from '../src/index.ts';
 describe('positionsFromUci', () => {
   it('returns P0..Pn, and scores only the mate', () => {
     const positions = positionsFromUci(['f2f3', 'e7e5', 'g2g4', 'd8h4']);
-    expect(positions.map((p) => p.san)).toEqual([null, 'f3', 'e5', 'g4', 'Qh4#']);
+    expect(positions.map((p) => p.move?.san ?? null)).toEqual([null, 'f3', 'e5', 'g4', 'Qh4#']);
     expect(positions.map((p) => p.terminalScore)).toEqual([null, null, null, null, { mate: -1 }]);
     expect(positions[0]).toMatchObject({ ply: 0, turn: 'w', legalMoves: 20 });
   });

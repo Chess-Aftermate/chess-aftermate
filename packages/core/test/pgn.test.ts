@@ -36,8 +36,9 @@ describe('parsePgn', () => {
     expect(parsePgn(GAME.replaceAll('\n', '\r\n')).movesUci).toHaveLength(3);
   });
 
-  it('gives the same id to the same moves only', () => {
-    expect(parsePgn('1. e4 e5 1-0').gameId).toBe(parsePgn('1. e4 e5 0-1').gameId);
+  it("gives the same id to the same text only, so two players' identical games stay apart", () => {
+    expect(parsePgn('1. e4 e5 1-0').gameId).toBe(parsePgn(' 1. e4 e5 1-0\n').gameId);
+    expect(parsePgn('1. e4 e5 1-0').gameId).not.toBe(parsePgn('1. e4 e5 0-1').gameId);
     expect(parsePgn('1. e4 e5 1-0').gameId).not.toBe(parsePgn('1. e4 c5 1-0').gameId);
   });
 

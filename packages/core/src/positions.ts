@@ -1,4 +1,4 @@
-import { Chess } from 'chess.js';
+import { Chess, type Move } from 'chess.js';
 import type { Score, Side } from './types.ts';
 
 export interface GamePosition {
@@ -6,8 +6,8 @@ export interface GamePosition {
   fen: string;
   turn: Side;
   legalMoves: number;
-  /** SAN of the move that led here. Null for the start position. */
-  san: string | null;
+  /** The move that led here. Null for the start position. */
+  move: Move | null;
   /** Set for checkmate, stalemate and insufficient material, which are never searched (FR-3.2). */
   terminalScore: Score | null;
 }
@@ -27,24 +27,24 @@ const toMove = (uci: string): { from: string; to: string; promotion?: string } =
 /** Positions P0..Pn of a game, where Pk is the position after ply k (FR-3.1). Throws on an illegal move. */
 export function positionsFromUci(movesUci: readonly string[], startFen?: string): GamePosition[] {
   const chess = startFen ? new Chess(startFen) : new Chess();
-  const snapshot = (ply: number, san: string | null): GamePosition => ({
+  const snapshot = (ply: number, move: Move | null): GamePosition => ({
     ply,
-    san,
+    move,
     fen: chess.fen(),
     turn: chess.turn(),
-    legalMoves: chess.moves().length,
+    legalMoves: chess.perft(1), // counts moves without writing each one out in SAN
     terminalScore: terminalScore(chess),
   });
-  return [snapshot(0, null), ...movesUci.map((uci, i) => snapshot(i + 1, chess.move(toMove(uci)).san))];
+  return [snapshot(0, null), ...movesUci.map((uci, i) => snapshot(i + 1, chess.move(toMove(uci))))];
 }
 
-/** SAN for an engine line. Stops at the first move that is not legal. */
-export function sanLine(fen: string, uciMoves: readonly string[], maxPlies: number): string[] {
+/** Plays an engine line. Stops at the first move that is not legal. */
+export function playLine(fen: string, uciMoves: readonly string[], maxPlies: number): Move[] {
   const chess = new Chess(fen);
-  const line: string[] = [];
+  const line: Move[] = [];
   for (const uci of uciMoves.slice(0, maxPlies)) {
     try {
-      line.push(chess.move(toMove(uci)).san);
+      line.push(chess.move(toMove(uci)));
     } catch {
       break;
     }
