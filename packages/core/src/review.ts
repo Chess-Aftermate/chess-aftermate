@@ -6,7 +6,7 @@ import type { Opening } from './openings.ts';
 import { playLine, type GamePosition } from './positions.ts';
 import { findSacrifice, isRecapture, type Offer } from './sacrifice.ts';
 import { MOVE_LABELS, type EngineLine, type LineMove, type MoveLabel, type MoveReview, type ReviewSummary, type Score, type Side } from './types.ts';
-import { winPercent } from './winprob.ts';
+import { winFor, winPercent } from './winprob.ts';
 
 export const REVIEW_CONFIG = {
   /** Length of the engine line kept with each move (FR-5.3). */
@@ -88,6 +88,7 @@ export function reviewMove(game: readonly AnalysedPosition[], ply: number, bookP
     winBefore: bestWin,
     winAfter: playedWin,
     loss,
+    drift: bestWin - winFor(mover, after.score),
     accuracy: label === 'book' ? REVIEW_CONFIG.bookAccuracy : moveAccuracy(loss),
     label,
     candidate,

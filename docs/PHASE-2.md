@@ -63,7 +63,7 @@ Measured in the real side panel (headless Chromium) on the reference laptop: fiv
 | --- | --- | --- |
 | P1 first paint | 300 ms | 52 to 68 ms in a tab; 2.2 s on the first load after the browser starts |
 | P4 Pass 1 | 5 s | 3.6 to 3.7 s for the first review (80 plies), 2.3 to 3.1 s after that |
-| P5 final labels | 30 s | 8 to 19 s; 15 to 17 s for 80 plies |
+| P5 final labels | 30 s | 8 to 19 s; 15 to 17 s for 80 plies. Now 18 to 23 s, see below |
 | P6 saved review | 200 ms | 50 to 52 ms |
 | P7 main-thread tasks | 50 ms | none over 50 ms in the last two runs; stepping 2.4 ms typical, 7.3 ms worst |
 | P8 peak memory | 400 MB | **406 to 410 MB, not met** |
@@ -72,6 +72,26 @@ Measured in the real side panel (headless Chromium) on the reference laptop: fiv
 P2 and P3 were not measured again. Deep mode took 61 s for 80 plies, with Pass 1 done after 8 s.
 
 **Memory.** Use no longer grows from one review to the next: it settles at 340 to 360 MB. The peak comes for a few seconds early in the second review, from garbage Chrome has not collected yet. The script's own heap stays under 30 MB. Three engines instead of four would save about 50 MB and make both passes slower.
+
+## Changes after comparing a real game
+
+One finished game was compared with the move counts and graph that chess.com showed its player. The two engines agreed closely: our deepest search was about 2 win-percentage points from that graph on average. Three of our rules were at fault, or too loose:
+
+1. **Accuracy no longer uses the harmonic mean.** It took more than 20 points off a game for a single blunder. Accuracy is now the weighted mean alone.
+2. **Brilliant looks at the alternatives.** "Already winning" now means winning without the move. Before, a sacrifice that created the win was ruled out by its own success. In 11 games this gives one Brilliant, the sacrifice that prompted the change.
+3. **Pass 2 checks more moves:** any loss of 2 or more, and any move the next search rates at least 3 points lower, even the engine's first choice.
+
+The third change was chosen by searching every position of 11 games (the 10 reference games and the one above) at both strengths, and comparing each rule with a review that double-checks everything:
+
+| Rule | Same label | Weak moves found | Positions checked again | Time |
+| --- | --- | --- | --- | --- |
+| Before | 80% | 95% | 23 | 16 s, at most 22 s |
+| Now | 87% | 100% (130 of 130) | 32 | 22 s, at most 27 s |
+| Everything | 100% | 100% | 53 | 34 s, at most 41 s |
+
+In the real side panel, final labels took 18 to 23 s for games of 54 to 80 plies, with no main-thread task over 50 ms. Those runs used the minimum search sizes, because the machine's speed had not been measured yet. Peak memory was 377 MB in one run of three games, which is shorter than the five-game runs above, so it does not settle the memory budget.
+
+The labels of the 10 reference games have still not been compared with a person's marks (AC-11).
 
 ## Acceptance criteria
 

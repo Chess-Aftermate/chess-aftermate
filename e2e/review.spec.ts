@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import type { Page } from '@playwright/test';
 import { expect, GAME_ID, GAME_URL, OTHER_GAME_URL, savedCallback, test } from './fixtures.ts';
+import { PASS_2_LIMITS } from '../packages/engine/src/config.ts';
 
 const FIRST_MOVES = '1. e4 e5 2. Nf3 Nc6 3. Bc4 Nd4 4. Nxe5 Qg5 5. Nxf7 Qxg2 6. Rf1 Qxe4+ 7. Be2 Nf3# 0-1';
 
@@ -147,8 +148,8 @@ test.describe('with both passes', () => {
     await expect(panel.getByText(/^Refining /)).toBeVisible({ timeout: 25_000 });
     const searches = await countSearches(panel);
     await reviewed(panel);
-    // Every position of Pass 1 was saved, so only part of Pass 2 is left.
-    expect(await searches()).toBeLessThan(35);
+    // Every position of Pass 1 was saved, so at most Pass 2 is left. Starting over would take 62 searches more.
+    expect(await searches()).toBeLessThanOrEqual(PASS_2_LIMITS.maxPositions);
   });
 });
 

@@ -163,10 +163,11 @@ Requirements use MUST for v1 scope and SHOULD for nice-to-have within the same p
 - **FR-3.2** Terminal positions (checkmate, stalemate, insufficient material) are scored directly and never sent to the engine.
 - **FR-3.3** **Pass 1** analyses every non-terminal position with `MultiPV=2` and `N1 = clamp(nps x 0.15, 50k, 300k)` nodes. Jobs are queued in ply order so the graph fills left to right.
 - **FR-3.4** **Pass 2** re-analyses only critical moves with `MultiPV=3` and `N2 = clamp(nps x 1.5, 500k, 3M)` nodes. A move is critical when any of these hold after Pass 1:
-  - its loss is 10 or more, or within 1.5 points of the 5, 10 or 20 boundary;
+  - its loss is 2 or more;
+  - the search after the move rates it at least 3 points lower than the search before did, even if it was the engine’s first choice;
   - it is a Brilliant, Great or Miss candidate (section 5).
 
-  Moves that match the engine’s first choice are skipped unless they may be Brilliant or Great. Pass 2 searches the positions before and after each critical move, so both sides of the comparison use the same depth. Jobs run largest loss first. A second round picks up moves that only became critical in the first, and a review never re-searches more than 40 positions. *Changed in Phase 2: the first version of this rule selected nearly every move, see `docs/PHASE-2.md`.*
+  Pass 2 searches the positions before and after each critical move, so both sides of the comparison use the same depth. Jobs run largest loss first. A second round picks up moves that only became critical in the first, and a review never re-searches more than 40 positions. *Changed twice in Phase 2, see `docs/PHASE-2.md`.*
 - **FR-3.5** Labels are recomputed whenever a position’s result improves. A label shown from Pass 1 is marked provisional.
 - **FR-3.6** Modes: **Fast** = Pass 1 only, with N1 x 0.5. **Standard** (default) = Pass 1 + Pass 2. **Deep** = N1 x 2 and N2 x 3. The user can switch mode; cached results at a higher budget are reused.
 - **FR-3.7** The orchestrator emits typed events (`game`, `positionResult`, `moveLabel`, `progress`, `summary`, `done`, `error`) that the UI subscribes to. A new review cancels any running one.
@@ -268,7 +269,7 @@ Mate scores map to 100 (White mates) or 0 (Black mates). `Wm(P)` is the same val
    - after the move, a piece of the mover worth 3 or more has a static exchange evaluation (SEE) of -2 or worse for the mover, and the move was not forced to leave it there;
    - along `A`’s main line (first 6 plies, or up to the first quiet position), the mover’s material falls by 2 or more against the material in `B`.
 3. It is not a simple recapture or an even trade: the move does not capture a piece of equal or higher value on a square where the opponent just captured.
-4. The mover was not already completely winning: `bestWin` < 90.
+4. The mover was not already completely winning without this move: `Wm` of `B`’s best other line is below 90 (`bestWin` if there is none). A sacrifice that creates the win still counts.
 5. The mover is not losing after the move: `playedWin` 45 or more.
 6. The engine result for `B` and `A` comes from Pass 2 (never award Brilliant on a Pass 1 result alone).
 
@@ -299,8 +300,7 @@ Game accuracy per player:
 
 1. Build the win-percentage series for White over all plies.
 2. Window size `w = clamp(floor(plies / 10), 2, 8)`. For each move, weight = standard deviation of the series inside its window, clamped to 0.5 to 12. Volatile moments count more.
-3. `weighted` = weighted mean of the player’s move accuracies. `harmonic` = harmonic mean of the same values, each raised to at least 1 so that a move with accuracy 0 does not divide by zero.
-4. `accuracy = (weighted + harmonic) / 2`, shown to one decimal.
+3. `accuracy` = weighted mean of the player’s move accuracies, shown to one decimal. *Changed in Phase 2: lichess averages this with the harmonic mean, which let a single blunder take more than 20 points off a good game.*
 
 Forced moves are excluded. Book moves count as 100. Label the score “Accuracy” only, never “CAPS”.
 

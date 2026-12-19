@@ -31,15 +31,20 @@ describe('findOpening, with the bundled data (FR-4.2, FR-4.3)', () => {
 
 describe('criticalMoves', () => {
   const move = (loss: number, extra: Partial<MoveReview> = {}) =>
-    ({ loss, uci: 'a', bestUci: 'b', label: 'good', candidate: null, deep: false, ...extra }) as MoveReview;
+    ({ loss, drift: loss, uci: 'a', bestUci: 'b', label: 'good', candidate: null, deep: false, ...extra }) as MoveReview;
 
-  it('takes serious losses, close calls and candidates, largest loss first', () => {
+  it('takes every real loss and the candidates, largest loss first', () => {
     const great = move(0, { uci: 'b', label: 'best', candidate: 'great' });
     const picked = criticalMoves([move(4), move(30), move(1), move(7.5), great, move(14), move(7, { label: 'miss' })]);
-    expect(picked.map((m) => m.loss)).toEqual([30, 14, 0, 7, 4]);
+    expect(picked.map((m) => m.loss)).toEqual([30, 14, 0, 7.5, 7, 4]);
   });
 
-  it('skips moves that match the engine, and those already settled', () => {
-    expect(criticalMoves([move(12, { uci: 'b' }), move(30, { deep: true }), move(30, { label: 'forced' }), move(30, { label: 'book' })])).toEqual([]);
+  it("checks the engine's first choice when the next search rates it much lower", () => {
+    const first = { uci: 'b', label: 'best' } as const;
+    expect(criticalMoves([move(0, { ...first, drift: 5 }), move(0, { ...first, drift: 1 })]).map((m) => m.drift)).toEqual([5]);
+  });
+
+  it('skips moves that are already settled', () => {
+    expect(criticalMoves([move(30, { deep: true }), move(30, { label: 'forced' }), move(30, { label: 'book' })])).toEqual([]);
   });
 });

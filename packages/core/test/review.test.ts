@@ -70,6 +70,13 @@ describe('reviewMove, on special moves', () => {
     expect(at(false)).toMatchObject({ label: 'best', candidate: 'brilliant', explanation: null });
   });
 
+  it('notes when the search after the move disagrees with the one before', () => {
+    const entries = analysed(['e2e4', 'e7e5'], [{ cp: 0 }, { cp: -100 }, { cp: 0 }], [['e2e4'], []], false);
+    const move = reviewMove(entries, 1, 0)!;
+    expect(move).toMatchObject({ label: 'best', loss: 0 });
+    expect(move.drift).toBeCloseTo(9.1, 1);
+  });
+
   it('calls a recapture Best even when it is the only good move', () => {
     const entries = analysed(['e2e4', 'd7d5', 'e4d5', 'd8d5'], Array(5).fill({ cp: 0 }), [[], [], [], ['d8d5']], true);
     entries[3] = { ...entries[3]!, lines: [...entries[3]!.lines, { multipv: 2, depth: 10, score: { cp: 400 }, pv: ['a7a6'] }] };

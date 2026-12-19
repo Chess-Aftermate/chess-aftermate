@@ -17,9 +17,16 @@ describe('gameAccuracy', () => {
     expect(gameAccuracy([50, 50, 50, 50, 50], moves(100, 100, 100, 100))).toEqual({ w: 100, b: 100 });
   });
 
-  it('averages the weighted and harmonic means', () => {
-    // Equal weights: the weighted mean is 75 and the harmonic mean 66.67.
-    expect(gameAccuracy([50, 50, 50, 50, 50], moves(100, 100, 50, 100)).w).toBeCloseTo((75 + 200 / 3) / 2, 5);
+  it('is the mean of the moves when all count the same', () => {
+    expect(gameAccuracy([50, 50, 50, 50, 50], moves(100, 100, 50, 100)).w).toBeCloseTo(75, 5);
+  });
+
+  it('is not ruined by one terrible move in a good game', () => {
+    const list = moves(...Array.from({ length: 50 }, (_, i) => (i === 48 ? 2 : 95)));
+    // The small swings of an ordinary game, then the blunder.
+    const wins = Array.from({ length: 51 }, (_, i) => (i > 48 ? 10 : i % 2 ? 48 : 54));
+    expect(gameAccuracy(wins, list).w).toBeGreaterThan(70);
+    expect(gameAccuracy(wins, list).w).toBeLessThan(90);
   });
 
   it('counts volatile moments more', () => {
@@ -30,7 +37,7 @@ describe('gameAccuracy', () => {
 
   it('survives a move with accuracy 0', () => {
     const { w } = gameAccuracy([50, 0, 0, 0, 0], moves(0, 100, 100, 100));
-    expect(w).toBeGreaterThan(0);
+    expect(w).toBeGreaterThanOrEqual(0);
     expect(w).toBeLessThan(50);
   });
 

@@ -7,7 +7,7 @@ export const CLASSIFY_CONFIG = {
   loss: { best: 0.05, excellent: 2, good: 5, inaccuracy: 10, mistake: 20 },
   /** Below the first number is losing, above the second winning. */
   buckets: { losing: 35, winning: 65 },
-  brilliant: { maxLoss: 2, maxBestWin: 90, minPlayedWin: 45 },
+  brilliant: { maxLoss: 2, maxOtherWin: 90, minPlayedWin: 45 },
   great: { minGap: 15 },
   miss: { minOpponentLoss: 10, minChance: 10, minLoss: 5, minPlayedWin: 40 },
 } as const;
@@ -74,8 +74,11 @@ export function classifyMove(ctx: MoveContext): Judgement {
 const isTopMove = (ctx: MoveContext): boolean => ctx.before[0]!.pv[0] === ctx.played;
 
 function isBrilliant(ctx: MoveContext, { bestWin, playedWin, loss }: Wins): boolean {
-  const { maxLoss, maxBestWin, minPlayedWin } = CLASSIFY_CONFIG.brilliant;
-  if (loss > maxLoss || bestWin >= maxBestWin || playedWin < minPlayedWin || ctx.isRecapture) return false;
+  const { maxLoss, maxOtherWin, minPlayedWin } = CLASSIFY_CONFIG.brilliant;
+  if (loss > maxLoss || playedWin < minPlayedWin || ctx.isRecapture) return false;
+  // Already winning means winning without this move: a sacrifice that makes the win still counts.
+  const other = ctx.before.find((line) => line.pv[0] !== ctx.played);
+  if ((other ? winFor(ctx.mover, other.score) : bestWin) >= maxOtherWin) return false;
   return ctx.isSacrifice?.() ?? false;
 }
 

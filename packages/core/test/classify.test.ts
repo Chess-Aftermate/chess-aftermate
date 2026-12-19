@@ -100,6 +100,14 @@ describe('Brilliant', () => {
     expect(offer(50, -50, { played: 'a2a3' }).label).toBe('inaccuracy');
   });
 
+  it('may be the move that makes the win, but not one of several wins', () => {
+    const withOther = (cp: number) => [line('e2e4', { cp: 730 }), line('a2a3', { cp }, 2)];
+    expect(offer(730, 730, { before: withOther(40) }).label).toBe('brilliant');
+    expect(offer(730, 730, { before: withOther(650) }).label).toBe('best');
+    // The sacrifice is the second choice here, and the first choice wins anyway.
+    expect(offer(730, 700, { played: 'a2a3', before: withOther(700) }).label).toBe('excellent');
+  });
+
   it('is never given on the quick search alone', () => {
     expect(offer(20, 20, { deep: false })).toMatchObject({ label: 'best', candidate: 'brilliant' });
   });

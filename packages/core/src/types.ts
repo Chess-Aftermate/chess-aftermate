@@ -77,6 +77,8 @@ export interface MoveReview {
   winBefore: number;
   winAfter: number;
   loss: number;
+  /** How much worse the search after the move rates it than the search before did. Large when the two disagree. */
+  drift: number;
   accuracy: number;
   label: MoveLabel;
   /** A label that needs a deeper search before it can be given. Only set while provisional. */

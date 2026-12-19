@@ -1,25 +1,24 @@
-import { CLASSIFY_CONFIG } from './classify.ts';
 import type { MoveReview } from './types.ts';
 
 /** Which moves deserve the deeper search of Pass 2 (FR-3.4). */
 export const CRITICAL_CONFIG = {
-  /** Losses from here on are always checked. */
-  minLoss: 10,
-  /** How close to one of `boundaries` counts as a close call. */
-  margin: 1.5,
-  boundaries: [CLASSIFY_CONFIG.loss.good, CLASSIFY_CONFIG.loss.inaccuracy, CLASSIFY_CONFIG.loss.mistake],
+  /** Losses from here on are checked. Below it a move is at least Excellent. */
+  minLoss: 2,
+  /** Checked as well, even for the engine's first choice: the searches before and after the move disagree by this much. */
+  minDrift: 3,
+  /** Where a possible Brilliant or Great stands in the queue, as if it had lost this much. */
+  candidatePriority: 10,
 } as const;
 
 export function isCritical(move: MoveReview): boolean {
   if (move.deep || move.label === 'forced' || move.label === 'book') return false;
   if (move.candidate || move.label === 'miss') return true;
-  if (move.uci === move.bestUci) return false;
-  const { minLoss, margin, boundaries } = CRITICAL_CONFIG;
-  return move.loss >= minLoss || boundaries.some((boundary) => Math.abs(move.loss - boundary) <= margin);
+  return move.loss >= CRITICAL_CONFIG.minLoss || move.drift >= CRITICAL_CONFIG.minDrift;
 }
 
 /** Critical moves, largest loss first. Special candidates come right after the serious losses. */
 export function criticalMoves(moves: readonly MoveReview[]): MoveReview[] {
-  const priority = (move: MoveReview): number => (move.candidate ? Math.max(move.loss, CRITICAL_CONFIG.minLoss) : move.loss);
+  const priority = ({ loss, drift, candidate }: MoveReview): number =>
+    Math.max(loss, drift, candidate ? CRITICAL_CONFIG.candidatePriority : 0);
   return moves.filter(isCritical).sort((a, b) => priority(b) - priority(a));
 }
