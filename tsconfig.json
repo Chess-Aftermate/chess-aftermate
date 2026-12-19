@@ -15,8 +15,9 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
     "skipLibCheck": true,
+    "resolveJsonModule": true,
     "noEmit": true
   },
-  "include": ["packages/*/src", "packages/*/test", "extension", "e2e", "*.config.ts"],
+  "include": ["packages/*/src", "packages/*/test", "extension", "e2e", "tools", "*.config.ts"],
   "exclude": ["**/node_modules", "extension/.output", "extension/.wxt"]
 }

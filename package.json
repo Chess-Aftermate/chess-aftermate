@@ -15,7 +15,10 @@
     "test:e2e": "playwright test",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit",
-    "bench": "node scripts/bench.mjs"
+    "bench": "node scripts/bench.mjs",
+    "openings": "node scripts/build-openings.mjs",
+    "reference": "node tools/reference/report.mjs",
+    "reference:mark": "node tools/reference/serve.mjs"
   },
   "devDependencies": {
     "@playwright/test": "1.66.1",

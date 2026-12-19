@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <title>Mark reference games</title>
+    <link rel="stylesheet" href="/chessboard.css" />
+    <link rel="stylesheet" href="/extensions/markers/markers.css" />
+    <style>
+      body { margin: 0 auto; max-width: 960px; padding: 16px; font: 15px/1.5 system-ui, sans-serif; color: #1c1e22; }
+      h1 { font-size: 18px; }
+      main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; }
+      nav, .marks { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
+      #board { max-width: 560px; }
+      button { font: inherit; padding: 4px 10px; border: 1px solid #c3c8d0; border-radius: 6px; background: #f2f3f5; cursor: pointer; }
+      button[aria-pressed='true'] { background: #1f5f8b; border-color: #1f5f8b; color: #fff; }
+      .moves { height: 440px; overflow-y: auto; margin: 0; padding: 4px; border: 1px solid #d5d8de; border-radius: 8px; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 2px; }
+      .moves button { text-align: left; border-color: transparent; background: none; }
+      .moves button[aria-current] { border-color: #1f5f8b; background: #f2f3f5; }
+      .moves small { float: right; font-weight: 600; }
+      kbd { padding: 0 5px; border: 1px solid #c3c8d0; border-radius: 4px; background: #fff; color: #1c1e22; }
+    </style>
+  </head>
+  <body>
+    <h1>Mark the moves that stand out</h1>
+    <p>
+      Step with <kbd>←</kbd> <kbd>→</kbd> and press a number on any move that stands out. Leave the rest alone: an unmarked
+      move counts as fine. Our own labels are not shown, so they cannot influence you. Everything is saved as you go.
+    </p>
+    <nav id="games" aria-label="Games"></nav>
+    <main>
+      <div>
+        <div class="marks" id="marks"></div>
+        <div id="board"></div>
+      </div>
+      <div>
+        <div class="moves" id="moves"></div>
+        <p><label><input type="checkbox" id="done" /> I have gone through this whole game</label></p>
+        <p id="status" role="status"></p>
+      </div>
+    </main>
+    <script type="module" src="./page.ts"></script>
+  </body>
+</html>

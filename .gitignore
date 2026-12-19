@@ -8,3 +8,5 @@ playwright-report/
 # Raw chess.com responses contain real usernames. Only anonymised fixtures are committed.
 captures/
 output/
+# Engine results kept between reference reports.
+tools/reference/.cache.json
