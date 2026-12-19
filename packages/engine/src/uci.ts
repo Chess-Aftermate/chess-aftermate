@@ -8,7 +8,8 @@ export interface SearchRequest {
 }
 
 export interface SearchResult {
-  fen: string;
+  /** What was asked for. A saved result may come from a larger search than the one requested. */
+  request: SearchRequest;
   bestMove: string;
   nodes: number;
   lines: EngineLine[];
@@ -85,7 +86,9 @@ export class UciClient {
     }
   }
 
-  async search({ fen, nodes, multipv }: SearchRequest): Promise<SearchResult> {
+  /** When `signal` aborts, the search ends early and rejects, and the engine stays usable. */
+  async search(request: SearchRequest, signal?: AbortSignal): Promise<SearchResult> {
+    const { fen, nodes, multipv } = request;
     const setup = ['ucinewgame'];
     if (multipv !== this.#multipv) {
       setup.push(`setoption name MultiPV value ${multipv}`);
@@ -93,11 +96,14 @@ export class UciClient {
     }
     // Clearing the hash makes a node-limited search repeatable, whatever this worker ran before (FR-2.5).
     await this.#sync(setup);
+    signal?.throwIfAborted();
 
     const blackToMove = fen.split(' ')[1] === 'b';
     const exact = new Map<number, EngineLine>();
     const bounded = new Map<number, EngineLine>();
     let searched = 0;
+    const stop = (): void => this.#transport.send('stop');
+    signal?.addEventListener('abort', stop);
     const last = await this.#sendAndWait([`position fen ${fen}`, `go nodes ${nodes}`], (line) => {
       const info = parseInfo(line, blackToMove);
       if (info) {
@@ -106,10 +112,11 @@ export class UciClient {
         (info.bound ? bounded : exact).set(rank, { multipv: rank, score, depth, pv });
       }
       return line.startsWith('bestmove');
-    });
+    }).finally(() => signal?.removeEventListener('abort', stop));
+    signal?.throwIfAborted();
     const ranks = [...new Set([...exact.keys(), ...bounded.keys()])].sort((a, b) => a - b);
     return {
-      fen,
+      request,
       bestMove: last.split(/\s+/)[1] ?? '(none)',
       nodes: searched,
       lines: ranks.map((rank) => (exact.get(rank) ?? bounded.get(rank))!),

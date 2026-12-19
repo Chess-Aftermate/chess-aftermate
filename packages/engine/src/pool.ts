@@ -1,10 +1,15 @@
 import { ENGINE_CONFIG } from './config.ts';
 import { UciClient, type EngineTransport, type SearchRequest, type SearchResult } from './uci.ts';
 
+export interface RunOptions {
+  onResult?: (index: number, result: SearchResult) => void;
+  /** Stops the searches early. The run then rejects with the signal's reason. */
+  signal?: AbortSignal | undefined;
+}
+
 /** What the orchestrator needs from an engine. Tests and other engines can supply their own. */
 export interface Searcher {
-  run(requests: readonly SearchRequest[], onResult?: (index: number, result: SearchResult) => void): Promise<SearchResult[]>;
-  dispose(): void;
+  run(requests: readonly SearchRequest[], options?: RunOptions): Promise<SearchResult[]>;
 }
 
 interface PoolOptions {
@@ -39,10 +44,8 @@ export class EnginePool implements Searcher {
     return new EnginePool(clients, createTransport, options);
   }
 
-  async run(
-    requests: readonly SearchRequest[],
-    onResult?: (index: number, result: SearchResult) => void,
-  ): Promise<SearchResult[]> {
+  async run(requests: readonly SearchRequest[], { onResult, signal }: RunOptions = {}): Promise<SearchResult[]> {
+    signal?.throwIfAborted();
     const results: SearchResult[] = new Array(requests.length);
     let next = 0;
     let failed = false;
@@ -51,7 +54,7 @@ export class EnginePool implements Searcher {
         while (next < requests.length && !failed) {
           const index = next++;
           try {
-            results[index] = await this.#searchWithRetry(slot, requests[index]!);
+            results[index] = await this.#searchWithRetry(slot, requests[index]!, signal);
           } catch (error) {
             failed = true; // the other engines finish their current search and stop
             throw error;
@@ -69,26 +72,26 @@ export class EnginePool implements Searcher {
   }
 
   /** FR-2.6: a crashed or stuck engine is replaced, and its job runs once more. */
-  async #searchWithRetry(slot: number, request: SearchRequest): Promise<SearchResult> {
+  async #searchWithRetry(slot: number, request: SearchRequest, signal?: AbortSignal): Promise<SearchResult> {
     try {
-      return await this.#search(slot, request);
+      return await this.#search(slot, request, signal);
     } catch (error) {
-      if (this.#disposed) throw error;
+      if (this.#disposed || signal?.aborted) throw error;
       this.#clients[slot]!.dispose();
       const replacement = new UciClient(this.#createTransport());
       this.#clients[slot] = replacement;
       await replacement.init();
-      return this.#search(slot, request);
+      return this.#search(slot, request, signal);
     }
   }
 
-  async #search(slot: number, request: SearchRequest): Promise<SearchResult> {
+  async #search(slot: number, request: SearchRequest, signal?: AbortSignal): Promise<SearchResult> {
     const client = this.#clients[slot]!;
     const expectedMs = (request.nodes / this.#nps) * 1000;
     const limit = Math.max(this.#watchdogMinMs, expectedMs * ENGINE_CONFIG.watchdogFactor);
     const watchdog = setTimeout(() => client.dispose(), limit);
     try {
-      return await client.search(request);
+      return await client.search(request, signal);
     } finally {
       clearTimeout(watchdog);
     }

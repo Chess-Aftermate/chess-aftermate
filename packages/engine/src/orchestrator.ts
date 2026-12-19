@@ -1,24 +1,37 @@
 import {
+  criticalMoves,
+  findOpening,
   isFinalResult,
   positionsFromUci,
   reviewMove,
   summarise,
-  type EngineLine,
+  type AnalysedPosition,
   type GamePosition,
   type GameRecord,
   type GameReview,
   type MoveReview,
+  type OpeningData,
   type ReviewSummary,
   type Score,
 } from '@ogr/core';
-import { PASS_1 } from './config.ts';
+import { covers } from './cache.ts';
+import { PASS_2_LIMITS, type PassBudget, type ReviewBudget } from './config.ts';
 import type { Searcher } from './pool.ts';
+
+/** Pass 1 counts positions; Pass 2 counts the moves being checked again. */
+export interface ReviewProgress {
+  pass: 1 | 2;
+  done: number;
+  total: number;
+  etaMs: number;
+}
 
 export type ReviewEvent =
   | { type: 'game'; game: GameRecord; positions: GamePosition[] }
   | { type: 'positionResult'; ply: number; score: Score }
   | { type: 'moveLabel'; move: MoveReview }
-  | { type: 'progress'; done: number; total: number; etaMs: number }
+  | ({ type: 'progress' } & ReviewProgress)
+  /** Sent after each pass. The last one is final. */
   | { type: 'summary'; summary: ReviewSummary }
   | { type: 'done'; review: GameReview };
 
@@ -35,10 +48,10 @@ export class ReviewError extends Error {
 }
 
 export interface ReviewOptions {
-  /** Starts the engines. Called only once the game is known to be over. */
-  startEngine: () => Promise<Searcher>;
-  /** Node limit for each position. */
-  nodes: number;
+  /** Must not start anything until its first search: that comes only once the game is known to be over. */
+  engine: Searcher;
+  budget: ReviewBudget;
+  openings: OpeningData;
   onEvent: (event: ReviewEvent) => void;
   signal: AbortSignal;
 }
@@ -51,73 +64,105 @@ function readPositions(game: GameRecord): GamePosition[] {
   }
 }
 
+/** Lets the page draw and answer input between two pieces of work (NFR-P7). */
+const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
+
 /**
- * Reviews one game with Pass 1 (FR-3.3), reporting results as they arrive.
+ * Reviews one game: every position quickly, then the critical ones again with a larger search (FR-3.3, FR-3.4).
+ * Results are reported as they arrive, and a label may change until `done`.
  *
- * This is the only place that starts an engine for a game, and it refuses one without a final result
+ * This is the only place that asks an engine about a game, and it refuses one without a final result
  * before doing anything else (FR-1.6). Rejects with the signal's reason when cancelled.
  */
 export async function reviewGame(game: GameRecord, options: ReviewOptions): Promise<GameReview> {
-  const { startEngine, nodes, onEvent, signal } = options;
+  const { engine, budget, openings, onEvent, signal } = options;
   if (!isFinalResult(game.result)) throw new ReviewError('unfinished');
   signal.throwIfAborted();
   const positions = readPositions(game);
+  await pause();
+  signal.throwIfAborted();
+  const { bookPlies, opening } = findOpening(positions, openings);
   onEvent({ type: 'game', game, positions });
+  await pause();
 
-  const lines: (readonly EngineLine[])[] = positions.map(() => []);
-  const scores: (Score | null)[] = positions.map((position) => position.terminalScore);
+  const analysed: AnalysedPosition[] = positions.map((position) => ({
+    position,
+    lines: [],
+    score: position.terminalScore,
+    deep: position.terminalScore !== null,
+  }));
   const moves: MoveReview[] = [];
 
   /** Labels the move that led to `ply`, once both of its positions have a score. */
   const label = (ply: number): void => {
-    const before = positions[ply - 1];
-    const after = positions[ply];
-    const scoreAfter = scores[ply];
-    if (!before || !after || !scoreAfter || !lines[ply - 1]?.length) return;
-    const move = reviewMove({ before, after, uci: game.movesUci[ply - 1]!, lines: lines[ply - 1]!, scoreAfter });
+    const move = reviewMove(analysed, ply, bookPlies);
+    if (!move) return;
     moves[ply - 1] = move;
     onEvent({ type: 'moveLabel', move });
   };
 
-  const jobs = positions.filter((position) => !position.terminalScore);
-  let engine: Searcher | null = null;
-  const stop = (): void => engine?.dispose();
-  signal.addEventListener('abort', stop);
-  try {
-    engine = await startEngine();
-    signal.throwIfAborted();
+  const search = async (plies: readonly number[], limits: PassBudget, onStep: (done: number, etaMs: number) => void): Promise<void> => {
     const start = performance.now();
     let done = 0;
     await engine.run(
-      jobs.map(({ fen }) => ({ fen, nodes, multipv: PASS_1.multipv })),
-      (index, result) => {
-        const { ply } = jobs[index]!;
-        const best = result.lines[0];
-        if (signal.aborted || !best) return;
-        lines[ply] = result.lines;
-        scores[ply] = best.score;
-        onEvent({ type: 'positionResult', ply, score: best.score });
-        label(ply);
-        label(ply + 1);
-        done++;
-        const etaMs = Math.round(((performance.now() - start) / done) * (jobs.length - done));
-        onEvent({ type: 'progress', done, total: jobs.length, etaMs });
+      plies.map((ply) => ({ fen: positions[ply]!.fen, ...limits })),
+      {
+        signal,
+        onResult: (index, { lines, request }) => {
+          const ply = plies[index]!;
+          const score = lines[0]?.score;
+          if (signal.aborted || !score) return;
+          const deep = budget.pass2 !== null && covers(request, budget.pass2);
+          analysed[ply] = { position: positions[ply]!, lines, score, deep };
+          onEvent({ type: 'positionResult', ply, score });
+          // A result changes the moves on both sides, and the next one's chance of being a Miss.
+          for (const affected of [ply, ply + 1, ply + 2]) label(affected);
+          done++;
+          onStep(done, Math.round(((performance.now() - start) / done) * (plies.length - done)));
+        },
       },
     );
+  };
+
+  const summary = (): ReviewSummary => {
+    const scores = analysed.map(({ score }) => score).filter((score) => score !== null);
+    if (scores.length !== positions.length) throw new Error('Some positions have no result');
+    return summarise(moves, scores, opening);
+  };
+
+  const firstPass = async (): Promise<void> => {
+    const plies = positions.filter((position) => !position.terminalScore).map(({ ply }) => ply);
+    await search(plies, budget.pass1, (done, etaMs) => onEvent({ type: 'progress', pass: 1, done, total: plies.length, etaMs }));
+  };
+
+  /** A second round picks up moves that only look critical once the first has finished. */
+  const secondPass = async (limits: PassBudget): Promise<void> => {
+    let left: number = PASS_2_LIMITS.maxPositions;
+    for (let round = 0; round < PASS_2_LIMITS.rounds && left > 0; round++) {
+      const critical = criticalMoves(moves).map(({ ply }) => ply);
+      const plies = [...new Set(critical.flatMap((ply) => [ply - 1, ply]))].filter((ply) => !analysed[ply]!.deep).slice(0, left);
+      if (!plies.length) return;
+      left -= plies.length;
+      onEvent({ type: 'summary', summary: summary() });
+      const total = critical.length;
+      onEvent({ type: 'progress', pass: 2, done: 0, total, etaMs: 0 });
+      await search(plies, limits, (_done, etaMs) => {
+        const settled = critical.filter((ply) => moves[ply - 1]!.deep).length;
+        onEvent({ type: 'progress', pass: 2, done: settled, total, etaMs });
+      });
+    }
+  };
+
+  try {
+    await firstPass();
+    if (budget.pass2) await secondPass(budget.pass2);
     signal.throwIfAborted();
+    const review: GameReview = { game, moves, scores: analysed.map(({ score }) => score!), summary: summary() };
+    onEvent({ type: 'summary', summary: review.summary });
+    onEvent({ type: 'done', review });
+    return review;
   } catch (error) {
     signal.throwIfAborted();
     throw new ReviewError('engine', error);
-  } finally {
-    signal.removeEventListener('abort', stop);
-    engine?.dispose();
   }
-
-  const finalScores = scores.filter((score) => score !== null);
-  if (finalScores.length !== positions.length) throw new ReviewError('engine');
-  const summary = summarise(moves, finalScores);
-  onEvent({ type: 'summary', summary });
-  const review: GameReview = { game, moves, scores: finalScores, summary };
-  onEvent({ type: 'done', review });
-  return review;
 }

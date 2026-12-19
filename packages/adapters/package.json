@@ -6,7 +6,8 @@
   "type": "module",
   "exports": {
     ".": "./src/index.ts",
-    "./config": "./src/chesscom/config.ts"
+    "./config": "./src/chesscom/config.ts",
+    "./url": "./src/chesscom/url.ts"
   },
   "dependencies": {
     "@ogr/core": "workspace:*",

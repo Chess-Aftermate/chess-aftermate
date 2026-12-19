@@ -33,6 +33,6 @@ describe('budgets', () => {
   });
 
   it('keeps one core free and stays within 1 to 4 workers', () => {
-    expect([1, 2, 4, 8, 32].map(workerCount)).toEqual([1, 1, 3, 4, 4]);
+    expect([1, 2, 4, 8, 32].map((threads) => workerCount(threads))).toEqual([1, 1, 3, 4, 4]);
   });
 });
