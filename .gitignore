@@ -10,3 +10,5 @@ captures/
 output/
 # Engine results kept between reference reports.
 tools/reference/.cache.json
+# Design skills used while building. Not part of the product, and over 1 GB.
+/skills/
