@@ -21,16 +21,22 @@ export interface Offer {
 /** The mover's most expensive piece that the opponent can win outright in `fen`, where the opponent is to move. */
 export function hangingPiece(fen: string, mover: Side, minPiece = 1): Offer | null {
   const board = Board.fromFen(fen);
-  // Asking for legal captures leaves out pinned attackers and captures that ignore a check.
-  const capturable = new Set(new Chess(fen).moves({ verbose: true }).filter((m) => m.captured).map((m) => m.to as string));
   let worst: Offer | null = null;
   for (const square of board.pieces(mover)) {
     const piece = board.at(square)!.type;
-    if (PIECE_VALUE[piece] < minPiece || !capturable.has(squareName(square))) continue;
+    if (PIECE_VALUE[piece] < minPiece) continue;
     const cost = board.exchangeGain(square, other(mover));
-    if (cost > (worst?.cost ?? 0)) worst = { piece, square: squareName(square), cost };
+    if (cost > (worst?.cost ?? 0) && canCapture(fen, board, square, other(mover))) worst = { piece, square: squareName(square), cost };
   }
   return worst;
+}
+
+/** Whether any capture on `square` is legal. A pinned piece cannot take, nor one that must answer a check. */
+function canCapture(fen: string, board: Board, square: number, by: Side): boolean {
+  return board.attackers(square, by).some((from) => {
+    const promotes = board.at(from)!.type === 'p' && (square < 8 || square >= 56);
+    return playLine(fen, [squareName(from) + squareName(square) + (promotes ? 'q' : '')], 1).length > 0;
+  });
 }
 
 const taken = (move: Move): number => (move.captured ? PIECE_VALUE[move.captured] : 0);

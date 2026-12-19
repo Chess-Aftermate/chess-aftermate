@@ -260,6 +260,12 @@ test('AC-5: when every source fails, a pasted PGN is reviewed', async ({ openPan
   await panel.getByRole('button', { name: 'Review PGN' }).click();
   await reviewed(panel);
   await expect(panel.locator('.move-list button')).toHaveCount(14);
+
+  // Another game can be pasted over a finished review.
+  await panel.getByText('Review another game').click();
+  await panel.getByLabel('Paste a PGN').fill('1. f3 e5 2. g4 Qh4# 0-1');
+  await panel.getByRole('button', { name: 'Review PGN' }).click();
+  await expect(panel.locator('.move-list button')).toHaveCount(4);
 });
 
 test('a game no source lists starts no engine', async ({ openPanel, site }) => {

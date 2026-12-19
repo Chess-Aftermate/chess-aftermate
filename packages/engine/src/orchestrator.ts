@@ -16,6 +16,7 @@ import {
 } from '@ogr/core';
 import { covers } from './cache.ts';
 import { PASS_2_LIMITS, type PassBudget, type ReviewBudget } from './config.ts';
+import { pause } from './pause.ts';
 import type { Searcher } from './pool.ts';
 
 /** Pass 1 counts positions; Pass 2 counts the moves being checked again. */
@@ -63,9 +64,6 @@ function readPositions(game: GameRecord): GamePosition[] {
     throw new ReviewError('invalid-game', error);
   }
 }
-
-/** Lets the page draw and answer input between two pieces of work (NFR-P7). */
-const pause = (): Promise<void> => new Promise((resolve) => setTimeout(resolve));
 
 /**
  * Reviews one game: every position quickly, then the critical ones again with a larger search (FR-3.3, FR-3.4).

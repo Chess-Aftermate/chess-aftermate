@@ -26,6 +26,18 @@ export interface AnalysedPosition {
   deep: boolean;
 }
 
+const playedLines = new WeakMap<readonly EngineLine[], Move[]>();
+
+/** The engine's main line from a position. Two moves ask for each one, and again whenever a label changes. */
+function mainLine({ position, lines }: AnalysedPosition): Move[] {
+  let line = playedLines.get(lines);
+  if (!line) {
+    line = playLine(position.fen, lines[0]?.pv ?? [], REVIEW_CONFIG.linePlies);
+    playedLines.set(lines, line);
+  }
+  return line;
+}
+
 export const toLineMove = (move: Move): LineMove => ({ san: move.san, uci: move.lan, fen: move.after });
 
 /** Judges and explains the move that led to `ply`, or returns null while a score is missing. */
@@ -53,12 +65,12 @@ export function reviewMove(game: readonly AnalysedPosition[], ply: number, bookP
     isSacrifice: () => (sacrifice ??= findSacrifice(before.position.fen, uci, reply)) !== null,
   });
   const { bestWin, playedWin, loss, label, candidate } = judged;
-  const best = playLine(before.position.fen, before.lines[0]!.pv, REVIEW_CONFIG.linePlies);
+  const best = mainLine(before);
   const explanation = explainMove({
     label,
     move,
     best,
-    reply: playLine(after.position.fen, reply, REVIEW_CONFIG.linePlies),
+    reply: mainLine(after),
     scoreBefore: before.lines[0]!.score,
     scoreAfter: after.score,
     loss,

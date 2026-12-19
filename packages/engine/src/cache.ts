@@ -1,3 +1,4 @@
+import { pause } from './pause.ts';
 import type { Searcher } from './pool.ts';
 import type { SearchRequest, SearchResult } from './uci.ts';
 
@@ -7,6 +8,9 @@ export interface ResultCache {
   read(requests: readonly SearchRequest[]): Promise<(SearchResult | undefined)[]>;
   write(result: SearchResult): void;
 }
+
+/** Saved results arrive all at once. Handling them stops this often for the page to draw (NFR-P7). */
+const BURST_MS = 15;
 
 /** Whether a search with `done` limits answers one with `asked` limits (FR-7.2). */
 export const covers = (done: Omit<SearchRequest, 'fen'>, asked: Omit<SearchRequest, 'fen'>): boolean =>
@@ -19,7 +23,15 @@ export function withCache(engine: Searcher, cache: ResultCache): Searcher {
       const results = await cache.read(requests).catch(() => requests.map(() => undefined));
       signal?.throwIfAborted();
       const missing = requests.flatMap((_request, index) => (results[index] ? [] : [index]));
-      results.forEach((result, index) => result && onResult?.(index, result));
+      let since = performance.now();
+      for (const [index, result] of results.entries()) {
+        if (!result) continue;
+        onResult?.(index, result);
+        if (performance.now() - since < BURST_MS) continue;
+        await pause();
+        signal?.throwIfAborted();
+        since = performance.now();
+      }
       if (!missing.length) return results as SearchResult[];
       const found = await engine.run(
         missing.map((index) => requests[index]!),

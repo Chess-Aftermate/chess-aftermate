@@ -54,7 +54,7 @@ export function Idle() {
   );
 }
 
-function PasteBox() {
+export function PasteBox() {
   const text = useSignal('');
   return (
     <form
