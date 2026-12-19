@@ -10,7 +10,8 @@ export const CLASSIFY_CONFIG = {
   /** Below the first number is losing, above the second winning. */
   buckets: { losing: 35, winning: 65 },
   brilliant: { maxLoss: 2, maxOtherWin: 90, minPlayedWin: 45 },
-  great: { minGap: 15 },
+  /** A capture that wins more than `maxCapture` at once is not hard to find, so it is not Great. */
+  great: { minGap: 15, maxCapture: 2 },
   miss: { minOpponentLoss: 10, minChance: 10, minLoss: 5, minPlayedWin: 40 },
 } as const;
 
@@ -40,6 +41,8 @@ export interface MoveContext {
   isRecapture?: boolean;
   /** Whether the move gives up material. Costly, so asked only when everything else fits. */
   isSacrifice?: () => boolean;
+  /** Material the move wins at once by capturing. */
+  captureGain?: () => number;
 }
 
 export interface Judgement {
@@ -87,8 +90,10 @@ function isBrilliant(ctx: MoveContext, { bestWin, playedWin, loss }: Wins): bool
 function isGreat(ctx: MoveContext, { bestWin }: Wins): boolean {
   const second = ctx.before[1];
   if (!isTopMove(ctx) || !second || ctx.isRecapture) return false;
+  const { minGap, maxCapture } = CLASSIFY_CONFIG.great;
   const secondWin = winFor(ctx.mover, second.score);
-  return bestWin - secondWin >= CLASSIFY_CONFIG.great.minGap && bucket(bestWin) !== bucket(secondWin);
+  if (bestWin - secondWin < minGap || bucket(bestWin) === bucket(secondWin)) return false;
+  return (ctx.captureGain?.() ?? 0) <= maxCapture;
 }
 
 function isMiss({ previous }: MoveContext, { bestWin, playedWin, loss }: Wins): boolean {

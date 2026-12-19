@@ -22,7 +22,13 @@ const opening = (moves: string) => {
 
 describe('findOpening, with the bundled data (FR-4.2, FR-4.3)', () => {
   it('names the most specific line reached', () => {
-    expect(opening('e4 c5')).toEqual({ bookPlies: 2, opening: { eco: 'B20', name: 'Sicilian Defense' }, leftBook: null });
+    const sicilian = { eco: 'B20', name: 'Sicilian Defense' };
+    expect(opening('e4 c5')).toEqual({
+      bookPlies: 2,
+      opening: sicilian,
+      openings: [null, { eco: 'B00', name: "King's Pawn Game" }, sicilian],
+      leftBook: null,
+    });
     expect(opening('e4 e5 Nf3 Nc6 Bb5').opening?.name).toMatch(/^Ruy Lopez/);
   });
 
@@ -46,7 +52,7 @@ describe('findOpening, with the bundled data (FR-4.2, FR-4.3)', () => {
 
   it('has no book for a game that starts elsewhere', () => {
     const elsewhere = positionsFromUci(['e1e2'], '4k3/8/8/8/8/8/8/4K3 w - - 0 1');
-    expect(findOpening(elsewhere, data)).toEqual({ bookPlies: 0, opening: null, leftBook: null });
+    expect(findOpening(elsewhere, data)).toEqual({ bookPlies: 0, opening: null, openings: [null], leftBook: null });
   });
 
   it('names every saved game', () => {
@@ -64,6 +70,7 @@ describe('findOpening, with the bundled data (FR-4.2, FR-4.3)', () => {
     expect(findOpening([start!, e4!, e5!], book)).toEqual({
       bookPlies: 1,
       opening: { eco: 'B00', name: 'King’s Pawn' },
+      openings: [null, { eco: 'B00', name: 'King’s Pawn' }],
       leftBook: { ply: 2, usual: [] },
     });
   });

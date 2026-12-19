@@ -4,8 +4,8 @@ import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 
 /** Identifies the engine's results. Change it with the engine files. */
 const ENGINE_BUILD = 'stockfish-19-lite-single';
-/** Change it when reviews come out differently for a reason the configs do not show: opening data, or the rules of an explanation. */
-const REVIEW_VERSION = 2;
+/** Change it when reviews come out differently for a reason the configs do not show: opening data, or the shape of a review. */
+const REVIEW_VERSION = 3;
 const LIMITS = { reviews: 500, positions: 50_000 } as const;
 
 export interface SavedReview {

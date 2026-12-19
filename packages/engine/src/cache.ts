@@ -19,7 +19,7 @@ export const covers = (done: Omit<SearchRequest, 'fen'>, asked: Omit<SearchReque
 /** Answers from the cache where it can, and asks the engine only for the rest. */
 export function withCache(engine: Searcher, cache: ResultCache): Searcher {
   return {
-    async run(requests, { onResult, signal } = {}) {
+    async run(requests, { onResult, signal, urgent } = {}) {
       const results = await cache.read(requests).catch(() => requests.map(() => undefined));
       signal?.throwIfAborted();
       const missing = requests.flatMap((_request, index) => (results[index] ? [] : [index]));
@@ -37,6 +37,7 @@ export function withCache(engine: Searcher, cache: ResultCache): Searcher {
         missing.map((index) => requests[index]!),
         {
           signal,
+          urgent,
           onResult: (i, result) => {
             cache.write(result);
             onResult?.(missing[i]!, result);

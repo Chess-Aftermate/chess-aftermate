@@ -150,7 +150,7 @@ Requirements use MUST for v1 scope and SHOULD for nice-to-have within the same p
 
 - **FR-2.1** Bundle Stockfish 17 or newer compiled to WebAssembly, with the small (“lite”) NNUE network. No engine code is downloaded at runtime (MV3 forbids remote code).
 - **FR-2.2** Ship only the single-threaded build. Parallelism comes from the worker pool (FR-2.3). *Changed after Phase 0: the threaded build was slower, see `docs/SPIKE.md`.*
-- **FR-2.3** Run an `EnginePool` of `clamp(hardwareConcurrency - 1, 1, 4)` workers. Each worker runs one single-threaded engine with `Hash=16`. Total memory MUST stay under 400 MB (measured as RAM in use).
+- **FR-2.3** Run an `EnginePool` of `clamp(hardwareConcurrency - 1, 1, 4)` workers. Each worker runs one single-threaded engine with `Hash=8`. Total memory MUST stay under 400 MB (measured as RAM in use).
 - **FR-2.4** A `UciClient` wraps each worker: handshake (`uci`, `isready`), `setoption`, `position fen <fen>`, `go nodes <n>`, `stop`. It parses `info` lines for `depth`, `seldepth`, `multipv`, `score cp|mate`, `nodes`, `nps` and `pv`, and keeps the last line per `multipv` before `bestmove`.
 - **FR-2.5** Searches use a node limit, never a time limit. The same input and engine build MUST give the same output on any machine, which makes results cacheable.
 - **FR-2.6** A watchdog MUST stop a search that runs 3 times longer than expected, restart a crashed worker, and requeue its job once.
@@ -162,15 +162,15 @@ Requirements use MUST for v1 scope and SHOULD for nice-to-have within the same p
 - **FR-3.1** Convert the game into positions `P0..Pn` with chess.js, where `P0` is the start position and `Pk` is the position after ply `k`.
 - **FR-3.2** Terminal positions (checkmate, stalemate, insufficient material) are scored directly and never sent to the engine.
 - **FR-3.3** **Pass 1** analyses every non-terminal position with `MultiPV=2` and `N1 = clamp(nps x 0.15, 50k, 300k)` nodes. Jobs are queued in ply order so the graph fills left to right.
-- **FR-3.4** **Pass 2** re-analyses only critical moves with `MultiPV=3` and `N2 = clamp(nps x 1.5, 500k, 3M)` nodes. A move is critical when any of these hold after Pass 1:
+- **FR-3.4** **Pass 2** re-analyses only critical moves with `MultiPV=2` and `N2 = clamp(nps x 0.7, 250k, 1.5M)` nodes. A move is critical when any of these hold after Pass 1:
   - its loss is 2 or more;
   - the search after the move rates it at least 3 points lower than the search before did, even if it was the engine’s first choice;
   - it is a Brilliant, Great or Miss candidate (section 5).
 
-  Pass 2 searches the positions before and after each critical move, so both sides of the comparison use the same depth. Jobs run largest loss first. A second round picks up moves that only became critical in the first, and a review never re-searches more than 40 positions. *Changed twice in Phase 2, see `docs/PHASE-2.md`.*
+  Pass 2 searches the positions before and after each critical move, so both sides of the comparison use the same depth. Jobs run largest loss first. A second round picks up moves that only became critical in the first, and a review never re-searches more than 40 positions. *Changed twice in Phase 2, see `docs/PHASE-2.md`. Phase 3 dropped the third line and halved the search: the labels are as good in about half the time, see `docs/PHASE-3.md`.*
 - **FR-3.5** Labels are recomputed whenever a position’s result improves. A label shown from Pass 1 is marked provisional.
-- **FR-3.6** Modes: **Fast** = Pass 1 only, with N1 x 0.5. **Standard** (default) = Pass 1 + Pass 2. **Deep** = N1 x 2 and N2 x 3. The user can switch mode; cached results at a higher budget are reused.
-- **FR-3.7** The orchestrator emits typed events (`game`, `positionResult`, `moveLabel`, `progress`, `summary`, `done`, `error`) that the UI subscribes to. A new review cancels any running one.
+- **FR-3.6** Modes: **Fast** = Pass 1 only, with N1 x 0.5. **Standard** (default) = Pass 1 + Pass 2. **Deep** = N1 x 2 and N2 x 4. The user can switch mode; cached results at a higher budget are reused.
+- **FR-3.7** The orchestrator emits typed events (`game`, `positionResult`, `moveLabel`, `progress`, `summary`, `done`) that the UI subscribes to. A new review cancels any running one.
 
 ### FR-4 Move classification and accuracy
 
@@ -180,23 +180,27 @@ Requirements use MUST for v1 scope and SHOULD for nice-to-have within the same p
 
 ### FR-5 Explanations
 
-- **FR-5.1** Every move labelled Inaccuracy or worse, Miss, Great or Brilliant MUST get a one or two sentence explanation built from rules, not a language model.
-- **FR-5.2** The explainer MUST detect at least these motifs, using chess.js, static exchange evaluation (SEE) and the engine’s main line (PV):
+- **FR-5.1** Every move MUST get a short explanation built from rules, not a language model. *Changed in Phase 3: it was only for weak moves, Great and Brilliant.* Texts are worked out when a move is shown and never stored.
+- **FR-5.2** A weak move (Inaccuracy or worse, or a Miss) MUST get the first cause that fits, then what it changed (“Black was slightly worse and is now losing.”). It uses chess.js, static exchange evaluation (SEE) and the engine’s main lines (PV) before and after the move:
 
-| Motif | Detection | Example text |
+| Cause | Detection | Example text |
 | --- | --- | --- |
-| Hangs a piece | After the move, a piece of the mover has negative SEE and the PV captures it | “Nf5?? leaves the knight on f5 undefended.” |
-| Misses a capture | Best move wins material by SEE and the played move does not | “Missed Bxe5, which wins a pawn.” |
 | Allows mate | Eval after the move is mate for the opponent | “Allows mate in 3, starting with Qh7+.” |
-| Misses mate | Best move is mate for the mover | “Missed mate in 2 with Rd8+.” |
-| Allows a fork | Within the first 2 plies of the PV, one enemy piece attacks 2 or more of the mover’s pieces worth 3+ | “Allows Nc7+, forking king and rook.” |
-| Allows a pin or skewer | PV piece attacks along a line through two of the mover’s pieces | “Allows Bb5, pinning the knight.” |
-| Trades into a worse ending | Material is equal after the PV but eval drops 15+ points | “The trade leaves a lost rook ending.” |
-| Sacrifice (Brilliant) | From the Brilliant rule | “Rxf7! gives up the rook for a winning attack.” |
-| Only move (Great) | From the Great rule | “Kg2! is the only move that holds.” |
-| Generic fallback | None of the above | “Better was Qd2. The engine line: Qd2 Nf6 O-O.” |
+| Misses mate | Best move is mate for the mover | “There was a forced mate.” |
+| Hangs a piece | After the move, a piece of the mover has negative SEE and the PV captures it | “Leaves the knight on f5 undefended.” |
+| Allows a fork | The first reply attacks 2 or more of the mover’s pieces worth 3+, and goes on to take | “Allows Nc7+, forking the king and rook.” |
+| Allows a pin or skewer | The reply attacks along a line through two of the mover’s pieces, and goes on to take | “Allows Bb5, pinning the knight to the king.” |
+| Loses material | The opponent comes out ahead in the PV, counted at its last calm moment | “Allows Rd8, which wins the exchange.” |
+| Misses material | The best line wins material and the played one does not | “Misses a chance to win a pawn.” |
+| Trades into a worse ending | Material is equal after the trade but the loss is 15 points or more | “The trade leads to a lost ending.” |
+| Allows a sacrifice | The reply is a sound sacrifice | “Allows the sacrifice Bxh7+.” |
+| Lets a chance go | The Miss rule | “Misses the chance that Black’s last move gave.” |
+| Loses castling | The last castling right is gone | “Gives up the right to castle.” |
+| Allows a threat | What the reply threatens or attacks | “Allows Nd5, attacking the queen.” |
 
-- **FR-5.3** Every explanation MUST include the best move in SAN and a “Show line” control that plays the PV (up to 8 plies) on the board.
+Other moves say what they do: win or trade something, attack, defend, fork, pin, castle, develop, take the centre, open a file, push a passed pawn. Brilliant names the piece given up and what it brings. Great says what the next best move would have led to. Book names the opening. A reason is given only when the engine’s line confirms it.
+
+- **FR-5.3** A move that was not the best MUST name the better one and, when it is known, the reason: “Better was O-O-O, getting the king to safety.” A “Show line” control plays the PV (up to 8 plies) on the board.
 - **FR-5.4** A language-model coach is out of v1 scope. If added later it MUST be opt-in and use the user’s own API key or Chrome’s on-device model.
 
 ### FR-6 Review UI
@@ -210,7 +214,7 @@ Requirements use MUST for v1 scope and SHOULD for nice-to-have within the same p
 
 ### FR-7 Storage and caching
 
-- **FR-7.1** IndexedDB (via the `idb` library) holds two stores. `reviews`: key `{site}:{gameId}:{configHash}`, value the full `GameReview`; keep the most recent 500. `positions`: key `{engineBuild}:{fen}:{nodes}:{multipv}`, value the `EngineResult`; keep the most recent 50,000 entries (LRU).
+- **FR-7.1** IndexedDB (via the `idb` library) holds two stores. `reviews`: key `{site}:{gameId}:{configHash}`, value the full `GameReview`, with the engine’s lines for every position but without any text; keep the most recent 500. `positions`: key `{engineBuild}:{fen}:{nodes}:{multipv}`, value the `EngineResult`; keep the most recent 50,000 entries (LRU).
 - **FR-7.2** Before queuing a job, the pipeline checks `positions` for a result with the same or a higher node count.
 - **FR-7.3** Settings live in `chrome.storage.sync`. A “Clear saved reviews” button empties both stores.
 
@@ -279,7 +283,8 @@ Mate scores map to 100 (White mates) or 0 (Black mates). `Wm(P)` is the same val
 2. `B` has a second line and `bestWin - secondWin` is 15 or more.
 3. `bucket(bestWin)` differs from `bucket(secondWin)`: the move changes the likely result.
 4. It is not a simple recapture (as in Brilliant condition 3).
-5. Based on a Pass 2 result.
+5. It does not win more than 2 points of material at once by capturing. Taking a piece left hanging is Best: anyone would find it. *Added in Phase 3: about half of all Great moves were such captures.*
+6. Based on a Pass 2 result.
 
 ### Miss conditions
 
@@ -303,6 +308,8 @@ Game accuracy per player:
 3. `accuracy` = weighted mean of the player’s move accuracies, shown to one decimal. *Changed in Phase 2: lichess averages this with the harmonic mean, which let a single blunder take more than 20 points off a good game.*
 
 Forced moves are excluded. Book moves count as 100. Label the score “Accuracy” only, never “CAPS”.
+
+The same mean over the moves of one phase gives the accuracy for the opening, the middlegame and the endgame. The middlegame begins when at most 10 pieces (knights, bishops, rooks, queens) are left or at most 2 knights and bishops stand where they started. The endgame begins at 6 pieces.
 
 ### Reference implementation outline
 
@@ -394,34 +401,36 @@ type MoveLabel = 'brilliant' | 'great' | 'best' | 'excellent' | 'good' | 'book'
 
 interface MoveReview {
   ply: number; side: Side; san: string; uci: string;
-  fenBefore: string; fenAfter: string;
-  bestUci: string; bestSan: string; bestLine: string[];
-  winBefore: number; winAfter: number; loss: number; accuracy: number;
-  label: MoveLabel; provisional: boolean;
-  explanation?: { motif: string; text: string };
-  clock?: number;
+  bestUci: string; bestSan: string;
+  winBefore: number; winAfter: number; loss: number; drift: number; accuracy: number;
+  label: MoveLabel; candidate: MoveLabel | null; deep: boolean;
 }
 
 interface GameReview {
-  game: GameRecord; configHash: string; engineBuild: string; mode: 'fast' | 'standard' | 'deep';
+  game: GameRecord;
   moves: MoveReview[];
+  scores: Score[];              // every position, P0 to Pn
+  lines: EngineLine[][];        // the engine's best lines from every position
+  book: {
+    bookPlies: number;
+    openings: ({ eco: string; name: string } | null)[];   // by ply
+    leftBook: { ply: number; usual: string[] } | null;    // and what is usually played there
+  };
   summary: {
-    accuracy: Record<Side, number>;
+    accuracy: Record<Side, number | null>;
+    phases: Record<'opening' | 'middlegame' | 'endgame', Record<Side, number | null>>;
     counts: Record<Side, Record<MoveLabel, number>>;
     keyMoments: number[];       // plies, largest loss first
-    opening?: { eco: string; name: string };
   };
-  createdAt: number;
 }
 
 type OrchestratorEvent =
-  | { type: 'game'; game: GameRecord }
-  | { type: 'positionResult'; ply: number; result: EngineResult; pass: 1 | 2 }
+  | { type: 'game'; game: GameRecord; positions: GamePosition[]; book: GameReview['book'] }
+  | { type: 'positionResult'; ply: number; score: Score; lines: EngineLine[] }
   | { type: 'moveLabel'; move: MoveReview }
   | { type: 'progress'; done: number; total: number; etaMs: number; pass: 1 | 2 }
   | { type: 'summary'; summary: GameReview['summary'] }
-  | { type: 'done'; review: GameReview }
-  | { type: 'error'; code: ErrorCode; message: string };
+  | { type: 'done'; review: GameReview };
 ```
 
 `configHash` is a hash of the extension version, the engine build, the budget formulas for the mode and `CLASSIFY_CONFIG`. The measured speed is left out, so a saved review stays valid after the speed test. Any change produces a new cache key.
@@ -505,7 +514,7 @@ WXT generates this from `wxt.config.ts`. The built `manifest.json` MUST match it
   "name": "Open Game Review",
   "version": "0.1.0",
   "description": "Free chess game review with Stockfish, running in your browser.",
-  "minimum_chrome_version": "116",
+  "minimum_chrome_version": "123",
   "action": { "default_title": "Review this game" },
   "side_panel": { "default_path": "sidepanel.html" },
   "background": { "service_worker": "background.js", "type": "module" },
@@ -575,7 +584,7 @@ Phase 0 MUST measure engine speed in nodes per second and confirm NFR-P4 and NFR
 
 ### Compatibility
 
-- NFR-C1: Chrome 116 or newer and Chromium browsers (Edge, Brave, Arc) on Windows, macOS and Linux.
+- NFR-C1: Chrome 123 or newer (March 2024; it was 116 before Phase 3) and Chromium browsers (Edge, Brave, Arc) on Windows, macOS and Linux.
 - NFR-C2: Works with chess.com in any interface language; parsing never depends on visible English text.
 - NFR-C3: Standard chess only in v1. Chess960 and other variants show “Variant not supported yet”.
 

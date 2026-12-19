@@ -1,25 +1,19 @@
-import type { MoveReview } from '@ogr/core';
+import type { LineMove, MoveReview } from '@ogr/core';
 import { useEffect } from 'preact/hooks';
 import { formatClock, formatMove } from '../../../lib/format.ts';
 import { settings } from '../../../lib/settings.ts';
-import { currentMove, game, line, ply, positions, step } from '../state/store.ts';
+import { bestLine, currentMove, explanation, game, line, ply, positions, step } from '../state/store.ts';
 import { LABEL_NAMES, LabelIcon } from './LabelIcon.tsx';
 
 /** Time between moves while a line plays. */
 const LINE_STEP_MS = 900;
-
-const PLAIN_TEXT: Partial<Record<MoveReview['label'], string>> = {
-  best: 'This was the engine’s choice, or just as good.',
-  book: 'A known opening move.',
-  forced: 'This was the only legal move.',
-};
 
 export function Explanation() {
   const position = positions.value[ply.value];
   const move = currentMove.value;
   if (!position?.move) return <section class="explanation">Use the arrow keys to step through the game.</section>;
   const clock = game.value?.clocks?.[position.ply - 1];
-  const text = move ? (move.explanation?.text ?? PLAIN_TEXT[move.label]) : 'Analysing this move...';
+  const { text, better } = explanation.value ?? { text: 'Analysing this move...', better: null };
   return (
     <section class="explanation" aria-label="Selected move">
       <h2>
@@ -28,8 +22,10 @@ export function Explanation() {
         {move && <span title={whyThisLabel(move)}>{LABEL_NAMES[move.label]}</span>}
         {clock !== undefined && <small>{formatClock(clock)} left</small>}
       </h2>
-      {text && <p>{text}</p>}
-      {move && <EngineLine moves={move.bestLine} />}
+      <p>
+        {text} {better}
+      </p>
+      {move && <EngineLine moves={bestLine.value} />}
     </section>
   );
 }
@@ -38,7 +34,7 @@ const whyThisLabel = ({ winBefore, winAfter, loss }: MoveReview): string =>
   `Winning chances ${winBefore.toFixed(0)}% before, ${winAfter.toFixed(0)}% after: ${loss.toFixed(1)} points lost`;
 
 /** "Show line" plays the engine's line on the board (FR-5.3). The arrow keys step through it too. */
-function EngineLine({ moves }: { moves: MoveReview['bestLine'] }) {
+function EngineLine({ moves }: { moves: readonly LineMove[] }) {
   const shown = line.value;
   const playing = shown !== null && shown.at > 0 && shown.at < shown.moves.length;
 

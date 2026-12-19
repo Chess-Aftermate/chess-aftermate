@@ -1,9 +1,14 @@
 import { describe, expect, it } from 'vitest';
 import {
+  explainReview,
+  NO_BOOK,
+  phasesOf,
   playLine,
   positionsFromUci,
   reviewMove,
   summarise,
+  toLineMove,
+  trimLines,
   type AnalysedPosition,
   type MoveReview,
   type Score,
@@ -37,12 +42,21 @@ describe("reviewMove, on fool's mate", () => {
     ]);
   });
 
-  it('explains the weak moves, and stays quiet about the best ones', () => {
-    const moves = reviewAll();
-    expect(moves[0]?.explanation).toEqual({ motif: 'generic', text: 'Better was e4. The engine line: e4.' });
-    expect(moves[2]?.explanation?.text).toBe('Allows mate in 1, starting with Qh4#. Best was e4.');
-    expect(moves[3]?.explanation).toBeNull();
-    expect(moves[2]?.bestLine).toMatchObject([{ san: 'e4', uci: 'e2e4' }]);
+  it('explains each move from the same results', () => {
+    const texts = reviewAll().map((move) => explainReview(game, move, NO_BOOK));
+    expect(texts[0]).toEqual({
+      motif: 'generic',
+      text: 'The game was level, and White is now slightly worse.',
+      better: 'Better was e4, taking space in the centre.',
+    });
+    expect(texts[2]?.text).toBe('Allows Qh4#, checkmate.');
+    expect(texts[3]?.text).toBe('Delivers checkmate.');
+  });
+
+  it('names the opening of a book move', () => {
+    const barnes = { eco: 'A00', name: 'Barnes Opening' };
+    const book = { bookPlies: 1, openings: [null, barnes] };
+    expect(explainReview(game, reviewMove(game, 1, 1)!, book)?.text).toBe('This is the Barnes Opening.');
   });
 
   it('gives book moves full marks', () => {
@@ -63,11 +77,10 @@ describe('reviewMove, on special moves', () => {
     const lines = uci.map((move) => [move]);
     const after = ['g4d1', 'c4f7', 'e8e7', 'c3d5'];
     const at = (deep: boolean) => reviewMove(analysed(uci, [...scores, { cp: 40 }], [...lines, after], deep), 9, 0);
-    expect(at(true)).toMatchObject({
-      label: 'brilliant',
-      explanation: { motif: 'sacrifice', text: 'Nxe5 gives up the queen and keeps the balance.' },
-    });
-    expect(at(false)).toMatchObject({ label: 'best', candidate: 'brilliant', explanation: null });
+    expect(at(true)?.label).toBe('brilliant');
+    expect(at(false)).toMatchObject({ label: 'best', candidate: 'brilliant' });
+    const entries = analysed(uci, [...scores, { cp: 40 }], [...lines, after], true);
+    expect(explainReview(entries, at(true)!, NO_BOOK)?.text).toBe('Gives up the queen and keeps the balance. After Bxd1 comes Bxf7+.');
   });
 
   it('notes when the search after the move disagrees with the one before', () => {
@@ -95,25 +108,24 @@ describe('reviewMove, on special moves', () => {
       lines: [{ multipv: 1, depth: 10, score: scores[i]!, pv: pv[i]! }],
       deep: false,
     }));
-    expect(reviewMove(entries, 2, 0)).toMatchObject({
-      label: 'miss',
-      explanation: { text: 'Missed Bxa2, which wins a rook.' },
-    });
+    const miss = reviewMove(entries, 2, 0)!;
+    expect(miss.label).toBe('miss');
+    expect(explainReview(entries, miss, NO_BOOK)).toMatchObject({ motif: 'misses-material', better: 'Better was Bxa2, winning a rook.' });
   });
 });
 
 describe('summarise', () => {
   it('counts labels, ranks key moments by loss, and leaves book moves out of them', () => {
     const scores = game.map((entry) => entry.score!);
-    const opening = { eco: 'A00', name: "Barnes Opening: Fool's Mate" };
-    const summary = summarise(reviewAll(), scores, { opening, leftBook: { ply: 1, usual: ['e4'] } });
+    const phases = phasesOf(game.map((entry) => entry.position));
+    const summary = summarise(reviewAll(), scores, phases);
     expect(summary.counts.w).toMatchObject({ inaccuracy: 1, blunder: 1, best: 0 });
     expect(summary.counts.b.best).toBe(2);
     expect(summary.keyMoments).toEqual([3, 1]);
     expect(summary.accuracy.b).toBe(100);
     expect(summary.accuracy.w).toBeLessThan(60);
-    expect(summary).toMatchObject({ opening, leftBook: { ply: 1, usual: ['e4'] } });
-    expect(summarise(reviewAll(1), scores, { opening: null, leftBook: null }).keyMoments).toEqual([3]);
+    expect(summary.phases).toEqual({ opening: summary.accuracy, middlegame: { w: null, b: null }, endgame: { w: null, b: null } });
+    expect(summarise(reviewAll(1), scores, phases).keyMoments).toEqual([3]);
   });
 });
 
@@ -123,5 +135,11 @@ describe('playLine', () => {
     const san = (uci: string[], max: number) => playLine(fen, uci, max).map((move) => move.san);
     expect(san(['e2e4', 'e7e5', 'g1f3'], 2)).toEqual(['e4', 'e5']);
     expect(san(['e2e4', 'e2e4'], 8)).toEqual(['e4']);
+    expect(toLineMove(playLine(fen, ['e2e4'], 1)[0]!)).toMatchObject({ san: 'e4', uci: 'e2e4', fen: expect.stringMatching(/ b KQkq/) });
+  });
+
+  it('keeps only the start of long engine lines', () => {
+    const long = { multipv: 1, depth: 20, score: { cp: 0 }, pv: Array<string>(30).fill('a2a3') };
+    expect(trimLines([long])[0]?.pv).toHaveLength(8);
   });
 });

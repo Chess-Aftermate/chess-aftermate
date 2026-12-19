@@ -24,7 +24,7 @@ export default defineConfig({
   manifest: {
     name: 'Open Game Review',
     description: 'Free chess game review with Stockfish, running in your browser.',
-    minimum_chrome_version: '116',
+    minimum_chrome_version: '123',
     action: { default_title: 'Review this game' },
     permissions: ['sidePanel', 'storage'],
     host_permissions: ['https://www.chess.com/*', 'https://api.chess.com/*'],

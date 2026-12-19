@@ -102,7 +102,7 @@ test.describe('with both passes', () => {
     for (const move of await weak.all()) {
       await move.click();
       const best = await panel.locator('.explanation p').innerText();
-      expect(best).toMatch(/Better was \S+\.|Best was \S+\.|Missed .*\S+/);
+      expect(best).toMatch(/Better was \S+/);
       await expect(panel.locator('.arrow-played')).toHaveCount(1);
     }
 

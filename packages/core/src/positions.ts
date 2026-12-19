@@ -38,6 +38,15 @@ export function positionsFromUci(movesUci: readonly string[], startFen?: string)
   return [snapshot(0, null), ...movesUci.map((uci, i) => snapshot(i + 1, chess.move(toMove(uci))))];
 }
 
+/** One move of a line that can be shown on the board. `fen` is the position after it. */
+export interface LineMove {
+  san: string;
+  uci: string;
+  fen: string;
+}
+
+export const toLineMove = ({ san, lan, after }: Move): LineMove => ({ san, uci: lan, fen: after });
+
 /** Plays an engine line. Stops at the first move that is not legal. */
 export function playLine(fen: string, uciMoves: readonly string[], maxPlies: number): Move[] {
   const chess = new Chess(fen);

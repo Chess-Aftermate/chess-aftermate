@@ -1,14 +1,14 @@
 import { MOVE_LABELS, type Player } from '@ogr/core';
 import { formatMove, formatTimeControl } from '../../../lib/format.ts';
 import { reviewAgain } from '../state/controller.ts';
-import { game, goTo, isRunning, mode, moves, progress, saved, summary } from '../state/store.ts';
+import { book, explanationOf, game, goTo, isRunning, mode, moves, progress, saved, summary } from '../state/store.ts';
 import { LABEL_NAMES, LabelIcon } from './LabelIcon.tsx';
 
 const playerText = ({ name, rating }: Player): string => (rating ? `${name} (${rating})` : name);
 
 export function Header() {
   const record = game.value;
-  const opening = summary.value?.opening;
+  const opening = book.value?.opening;
   if (!record) return null;
   return (
     <header>
@@ -75,7 +75,7 @@ export function KeyMoments() {
                 <LabelIcon label={move.label} />
                 <b>{formatMove(target, move.san)}</b>
                 <span class="visually-hidden">, {LABEL_NAMES[move.label]}:</span>
-                <span class="why">{move.explanation?.text}</span>
+                <span class="why">{explanationOf(target)?.text}</span>
               </button>
             </li>
           );

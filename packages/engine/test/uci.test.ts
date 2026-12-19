@@ -26,10 +26,10 @@ describe('parseInfo', () => {
 describe('budgets', () => {
   it('scales with speed, clamps, and ignores small speed differences', () => {
     expect(nodeBudget(1_000_000, PASS_1)).toBe(150_000);
-    expect(nodeBudget(1_000_000, PASS_2)).toBe(1_500_000);
+    expect(nodeBudget(1_000_000, PASS_2)).toBe(700_000);
     expect(nodeBudget(1_040_000, PASS_1)).toBe(nodeBudget(1_000_000, PASS_1));
     expect(nodeBudget(1, PASS_1)).toBe(50_000);
-    expect(nodeBudget(1e9, PASS_2)).toBe(3_000_000);
+    expect(nodeBudget(1e9, PASS_2)).toBe(1_500_000);
   });
 
   it('keeps one core free and stays within 1 to 4 workers', () => {

@@ -61,6 +61,27 @@ describe('EnginePool (FR-2.6)', () => {
     expect(started()).toBe(2);
   });
 
+  it('lets an urgent run go ahead of the searches that are waiting', async () => {
+    const { pool } = await start(1, 'ok');
+    const order: string[] = [];
+    const review = pool.run([request, request, request], { onResult: (index) => order.push(`review ${index}`) });
+    const tried = pool.run([request], { urgent: true, onResult: () => order.push('tried move') });
+    await Promise.all([review, tried]);
+    // The search that had begun is finished first.
+    expect(order).toEqual(['review 0', 'tried move', 'review 1', 'review 2']);
+  });
+
+  it('cancels a run that no engine has reached, and leaves the others alone', async () => {
+    const { pool } = await start(1, 'ok');
+    const controller = new AbortController();
+    const first = pool.run([request, request]);
+    const second = pool.run([request], { signal: controller.signal });
+    controller.abort();
+    await expect(second).rejects.toMatchObject({ name: 'AbortError' });
+    expect(await first).toHaveLength(2);
+    expect(await pool.run([])).toEqual([]);
+  });
+
   it('does not restart engines after it is disposed', async () => {
     const { pool, started } = await start(1, 'hang');
     const run = pool.run([request]);

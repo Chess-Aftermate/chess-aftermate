@@ -1,5 +1,6 @@
 export const ENGINE_CONFIG = {
-  hashMb: 16,
+  /** Labels are as good as with 16, for a little less memory (docs/PHASE-3.md). */
+  hashMb: 8,
   minWorkers: 1,
   /** Keeps peak memory under the 400 MB budget (NFR-P8); see docs/SPIKE.md. */
   maxWorkers: 4,
@@ -19,9 +20,12 @@ export const BENCH_NODES = 1_000_000;
 /** Benchmark speed is rounded down to this step so node budgets, and cache keys, stay stable. */
 const NPS_STEP = 50_000;
 
-/** FR-3.3 and FR-3.4. `seconds` is the share of one benchmark second each search gets. */
+/**
+ * FR-3.3 and FR-3.4. `seconds` is the share of one benchmark second each search gets.
+ * Two lines are enough for every label. A third takes work away from them (docs/PHASE-3.md).
+ */
 export const PASS_1 = { seconds: 0.15, minNodes: 50_000, maxNodes: 300_000, multipv: 2 } as const;
-export const PASS_2 = { seconds: 1.5, minNodes: 500_000, maxNodes: 3_000_000, multipv: 3 } as const;
+export const PASS_2 = { seconds: 0.7, minNodes: 250_000, maxNodes: 1_500_000, multipv: 2 } as const;
 
 /** FR-3.4: limits that keep Pass 2 within its time budget, whatever the game looks like. */
 export const PASS_2_LIMITS = { rounds: 2, maxPositions: 40 } as const;
@@ -30,7 +34,7 @@ export const PASS_2_LIMITS = { rounds: 2, maxPositions: 40 } as const;
 export const MODES = {
   fast: { pass1: 0.5, pass2: 0 },
   standard: { pass1: 1, pass2: 1 },
-  deep: { pass1: 2, pass2: 3 },
+  deep: { pass1: 2, pass2: 4 },
 } as const;
 export type Mode = keyof typeof MODES;
 

@@ -1,4 +1,5 @@
-import type { LeftBook, Opening } from './openings.ts';
+import type { BookResult } from './openings.ts';
+import type { Phase } from './phases.ts';
 
 export type Side = 'w' | 'b';
 
@@ -54,16 +55,12 @@ export const MOVE_LABELS = [
 ] as const;
 export type MoveLabel = (typeof MOVE_LABELS)[number];
 
-/** One move of a line that can be shown on the board. */
-export interface LineMove {
-  san: string;
-  uci: string;
-  fen: string;
-}
-
 export interface Explanation {
   motif: string;
+  /** What the move does, or what is wrong with it. */
   text: string;
+  /** What to play instead, and why. Null when nothing was better. */
+  better: string | null;
 }
 
 export interface MoveReview {
@@ -73,8 +70,6 @@ export interface MoveReview {
   uci: string;
   bestUci: string;
   bestSan: string;
-  /** The engine's main line from the position before the move. */
-  bestLine: LineMove[];
   /** Win percentages for the mover. */
   winBefore: number;
   winAfter: number;
@@ -87,17 +82,16 @@ export interface MoveReview {
   candidate: MoveLabel | null;
   /** Both positions around the move have had the deeper search. */
   deep: boolean;
-  explanation: Explanation | null;
 }
 
 export interface ReviewSummary {
   /** Null when a player made no move that counts. */
   accuracy: Record<Side, number | null>;
+  /** The same, for the moves of one phase of the game. */
+  phases: Record<Phase, Record<Side, number | null>>;
   counts: Record<Side, Record<MoveLabel, number>>;
   /** Plies with the largest losses, worst first. */
   keyMoments: number[];
-  opening: Opening | null;
-  leftBook: LeftBook | null;
 }
 
 export interface GameReview {
@@ -105,5 +99,8 @@ export interface GameReview {
   moves: MoveReview[];
   /** White's-view score of every position, P0 to Pn. */
   scores: Score[];
+  /** The engine's best lines from every position, best first. Empty where the game has ended. */
+  lines: EngineLine[][];
+  book: BookResult;
   summary: ReviewSummary;
 }

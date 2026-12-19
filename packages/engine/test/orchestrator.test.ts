@@ -15,7 +15,7 @@ import { nodeTransport } from './node-transport.ts';
 const game = parsePgn('1. f3 e5 2. g4 Qh4# 0-1');
 const openings = unpackOpenings([], packOpenings(new Map()).buffer as ArrayBuffer);
 const QUICK: ReviewBudget = { pass1: { nodes: 1000, multipv: 2 }, pass2: null };
-const FULL: ReviewBudget = { ...QUICK, pass2: { nodes: 9000, multipv: 3 } };
+const FULL: ReviewBudget = { ...QUICK, pass2: { nodes: 9000, multipv: 2 } };
 
 /** Answers every search at once, in reverse order to mimic parallel engines. */
 function fakeEngine(scoreOf: (request: SearchRequest, index: number) => Score = (_request, i) => ({ cp: i * 10 })) {
@@ -98,7 +98,7 @@ describe('Pass 2 (FR-3.4, FR-3.5)', () => {
     const { moves } = await promise;
     expect(runs).toHaveLength(2);
     expect(runs[1]).toHaveLength(3);
-    expect(runs[1]![0]).toMatchObject({ nodes: 9000, multipv: 3 });
+    expect(runs[1]![0]).toMatchObject({ nodes: 9000, multipv: 2 });
     const labels = events.filter((e) => e.type === 'moveLabel' && e.move.ply === 3).map((e) => e.type === 'moveLabel' && e.move.label);
     expect(labels).toContain('blunder');
     expect(moves[2]).toMatchObject({ label: 'best', deep: true });
@@ -133,10 +133,13 @@ describe('Pass 2 (FR-3.4, FR-3.5)', () => {
 
 it('reviews a real game with the real engine', async () => {
   const pool = await EnginePool.start(2, () => nodeTransport());
-  const budget: ReviewBudget = { pass1: { nodes: 5000, multipv: 2 }, pass2: { nodes: 20_000, multipv: 3 } };
+  const budget: ReviewBudget = { pass1: { nodes: 5000, multipv: 2 }, pass2: { nodes: 20_000, multipv: 2 } };
   const dispose = vi.fn(() => pool.dispose());
   const result = await review(game, pool, budget).promise.finally(dispose);
-  expect(result.moves[2]).toMatchObject({ label: 'blunder', deep: true, explanation: { motif: 'allows-mate' } });
+  expect(result.moves[2]).toMatchObject({ label: 'blunder', deep: true });
+  // The engine's lines come with the review, so any move can be explained later.
+  expect(result.lines[3]?.[0]?.pv[0]).toBe('d8h4');
+  expect(result.lines.at(-1)).toEqual([]);
   expect(result.moves.at(-1)).toMatchObject({ san: 'Qh4#', label: 'best' });
   expect(result.summary.accuracy.b).toBeGreaterThan(result.summary.accuracy.w!);
 });

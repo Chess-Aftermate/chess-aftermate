@@ -2,10 +2,14 @@ import {
   criticalMoves,
   findOpening,
   isFinalResult,
+  phasesOf,
   positionsFromUci,
   reviewMove,
   summarise,
+  trimLines,
   type AnalysedPosition,
+  type BookResult,
+  type EngineLine,
   type GamePosition,
   type GameRecord,
   type GameReview,
@@ -28,8 +32,8 @@ export interface ReviewProgress {
 }
 
 export type ReviewEvent =
-  | { type: 'game'; game: GameRecord; positions: GamePosition[] }
-  | { type: 'positionResult'; ply: number; score: Score }
+  | { type: 'game'; game: GameRecord; positions: GamePosition[]; book: BookResult }
+  | { type: 'positionResult'; ply: number; score: Score; lines: EngineLine[] }
   | { type: 'moveLabel'; move: MoveReview }
   | ({ type: 'progress' } & ReviewProgress)
   /** Sent after each pass. The last one is final. */
@@ -80,7 +84,8 @@ export async function reviewGame(game: GameRecord, options: ReviewOptions): Prom
   await pause();
   signal.throwIfAborted();
   const book = findOpening(positions, openings);
-  onEvent({ type: 'game', game, positions });
+  const phases = phasesOf(positions);
+  onEvent({ type: 'game', game, positions, book });
   await pause();
 
   const analysed: AnalysedPosition[] = positions.map((position) => ({
@@ -112,7 +117,7 @@ export async function reviewGame(game: GameRecord, options: ReviewOptions): Prom
           if (signal.aborted || !score) return;
           const deep = budget.pass2 !== null && covers(request, budget.pass2);
           analysed[ply] = { position: positions[ply]!, lines, score, deep };
-          onEvent({ type: 'positionResult', ply, score });
+          onEvent({ type: 'positionResult', ply, score, lines: trimLines(lines) });
           // A result changes the moves on both sides, and the next one's chance of being a Miss.
           for (const affected of [ply, ply + 1, ply + 2]) label(affected);
           done++;
@@ -125,7 +130,7 @@ export async function reviewGame(game: GameRecord, options: ReviewOptions): Prom
   const summary = (): ReviewSummary => {
     const scores = analysed.map(({ score }) => score).filter((score) => score !== null);
     if (scores.length !== positions.length) throw new Error('Some positions have no result');
-    return summarise(moves, scores, book);
+    return summarise(moves, scores, phases);
   };
 
   const firstPass = async (): Promise<void> => {
@@ -155,7 +160,14 @@ export async function reviewGame(game: GameRecord, options: ReviewOptions): Prom
     await firstPass();
     if (budget.pass2) await secondPass(budget.pass2);
     signal.throwIfAborted();
-    const review: GameReview = { game, moves, scores: analysed.map(({ score }) => score!), summary: summary() };
+    const review: GameReview = {
+      game,
+      moves,
+      scores: analysed.map(({ score }) => score!),
+      lines: analysed.map(({ lines }) => trimLines(lines)),
+      book,
+      summary: summary(),
+    };
     onEvent({ type: 'summary', summary: review.summary });
     onEvent({ type: 'done', review });
     return review;

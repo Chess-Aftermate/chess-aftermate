@@ -1,6 +1,14 @@
 import type { GameRef, ResolveProblem } from '@ogr/adapters';
 import {
+  explainReview,
   isCritical,
+  playLine,
+  REVIEW_CONFIG,
+  toLineMove,
+  type AnalysedPosition,
+  type BookResult,
+  type EngineLine,
+  type Explanation,
   type GamePosition,
   type GameRecord,
   type LineMove,
@@ -30,6 +38,10 @@ export const game = signal<GameRecord | null>(null);
 export const positions = signal<readonly GamePosition[]>([]);
 /** By ply. Missing until the engine has reached that position. */
 export const scores = signal<readonly (Score | undefined)[]>([]);
+/** By ply: the engine's lines from that position, best first. */
+export const lines = signal<readonly (readonly EngineLine[] | undefined)[]>([]);
+/** How the game followed the opening book. Known as soon as the game is. */
+export const book = signal<BookResult | null>(null);
 /** By ply, so entry 0 is always empty. */
 export const moves = signal<readonly (MoveReview | undefined)[]>([]);
 /** Filled in after Pass 1, and final once the review stops running. */
@@ -46,6 +58,27 @@ export const line = signal<{ ply: number; moves: readonly LineMove[]; at: number
 
 export const lastPly = computed(() => Math.max(0, positions.value.length - 1));
 export const currentMove = computed(() => moves.value[ply.value]);
+
+/** What the engine has found so far, in the form the explanations are worked out from. */
+const analysed = computed(() =>
+  positions.value.map(
+    (position, at): AnalysedPosition => ({ position, lines: lines.value[at] ?? [], score: scores.value[at] ?? null, deep: false }),
+  ),
+);
+
+/** Why a move got its label. Texts are written when somebody looks at the move, and never stored. */
+export function explanationOf(target: number): Explanation | null {
+  const move = moves.value[target];
+  return move && book.value ? explainReview(analysed.value, move, book.value) : null;
+}
+export const explanation = computed(() => explanationOf(ply.value));
+
+/** The line the engine prefers to the current move. */
+export const bestLine = computed((): LineMove[] => {
+  const from = positions.value[ply.value - 1];
+  const [best] = lines.value[ply.value - 1] ?? [];
+  return from && best ? playLine(from.fen, best.pv, REVIEW_CONFIG.linePlies).map(toLineMove) : [];
+});
 export const isRunning = computed(() => screen.value.kind === 'review' && screen.value.running);
 
 /** What the board shows: the game, or the engine's line. */
@@ -88,6 +121,8 @@ export function clearGame(): void {
   game.value = null;
   positions.value = [];
   scores.value = [];
+  lines.value = [];
+  book.value = null;
   moves.value = [];
   summary.value = null;
   progress.value = null;

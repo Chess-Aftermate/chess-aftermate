@@ -40,6 +40,8 @@ export interface BookResult {
   /** Counts from the first move, so a game that starts from another position has none. */
   bookPlies: number;
   opening: Opening | null;
+  /** The opening reached by each ply up to `bookPlies`. Null before the first name. */
+  openings: (Opening | null)[];
   /** Null when the whole game is in the book, or none of it. */
   leftBook: LeftBook | null;
 }
@@ -100,11 +102,14 @@ export function findOpening(positions: readonly GamePosition[], data: OpeningDat
   const found = positions.map(({ fen }) => indexOf(data, fen));
   const firstUnknown = found.indexOf(-1);
   const bookPlies = Math.max(0, (firstUnknown < 0 ? positions.length : firstUnknown) - 1);
-  const named = found.map((index) => data.nameOf[index] ?? NO_NAME).findLast((name) => name !== NO_NAME);
-  const [eco, name] = (named !== undefined && data.names[named]) || [];
+  const openings = found.map((index): Opening | null => {
+    const [eco, name] = data.names[data.nameOf[index] ?? NO_NAME] ?? [];
+    return eco && name ? { eco, name } : null;
+  });
   return {
     bookPlies,
-    opening: eco && name ? { eco, name } : null,
+    opening: openings.findLast((opening) => opening !== null) ?? null,
+    openings: openings.slice(0, bookPlies + 1),
     leftBook: firstUnknown > 0 ? { ply: firstUnknown, usual: usualMoves(positions[bookPlies]!.fen, data) } : null,
   };
 }

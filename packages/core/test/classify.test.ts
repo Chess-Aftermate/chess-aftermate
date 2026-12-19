@@ -86,6 +86,11 @@ describe('Great', () => {
     expect(only({ before: [line('e2e4', { cp: 1500 }), line('a2a3', { cp: 300 }, 2)] }).label).toBe('best');
     expect(only({ before: [line('e2e4', { cp: 20 })] }).label).toBe('best');
   });
+
+  it('is not simply taking a piece that was left to be taken', () => {
+    expect(only({ captureGain: () => 3 })).toMatchObject({ label: 'best', candidate: null });
+    expect(only({ captureGain: () => 1 }).label).toBe('great');
+  });
 });
 
 describe('Brilliant', () => {

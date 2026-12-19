@@ -137,14 +137,17 @@ function showGame(game: GameRecord, positions: typeof store.positions.value): vo
   store.game.value = game;
   store.positions.value = positions;
   store.scores.value = positions.map((position) => position.terminalScore ?? undefined);
+  store.lines.value = positions.map(() => undefined);
   turnBoard();
 }
 
-function showSaved({ game, moves, scores, summary }: GameReview, mode: Mode): void {
+function showSaved({ game, moves, scores, lines, book, summary }: GameReview, mode: Mode): void {
   const positions = positionsFromUci(game.movesUci, game.startFen);
   batch(() => {
     showGame(game, positions);
     store.scores.value = scores;
+    store.lines.value = lines;
+    store.book.value = book;
     store.moves.value = [undefined, ...moves];
     store.summary.value = summary;
     store.mode.value = mode;
@@ -157,10 +160,12 @@ function show(event: ReviewEvent): void {
   switch (event.type) {
     case 'game':
       showGame(event.game, event.positions);
+      store.book.value = event.book;
       store.screen.value = { kind: 'review', running: true };
       break;
     case 'positionResult':
       store.scores.value = store.scores.value.with(event.ply, event.score);
+      store.lines.value = store.lines.value.with(event.ply, event.lines);
       break;
     case 'moveLabel': {
       const moves = store.moves.value.slice();
@@ -263,7 +268,7 @@ function followSettings(): void {
     const next = settings.value;
     untracked(() => {
       if (next.orientation !== orientation) turnBoard();
-      if (next.workers !== workers) void keeper.retire();
+      if (next.workers !== workers) keeper.retire();
       if (next.mode !== mode && store.screen.value.kind === 'review') reviewAgain();
       ({ mode, orientation, workers } = next);
     });
