@@ -717,7 +717,7 @@ The largest risk is depending on chess.com’s undocumented endpoint; the resolv
 
 - [x] Does the callback endpoint answer without a logged-in session? Yes (Phase 0).
 - [x] How fast does the public API list a just-finished game? Within 7 s in the one case measured (Phase 0).
-- [ ] Should the review show an “estimated game rating”? It is popular but hard to make honest; leave out of v1 unless the reference set supports a credible mapping.
+- [x] Should the review show an “estimated game rating”? No, left out for now (tested December 2026 on 2,716 evaluated Lichess games). For rapid, an estimate from one game misses by about 270 rating points on average, against 306 for always guessing the average. Ten games bring that to about 210 (calculated, not measured). Blitz and bullet are worse.
 - [ ] Final product name and icon set.
 
 ## Appendix: instructions for the implementing agent
