@@ -62,7 +62,7 @@ The review lives in Chrome’s **side panel**, not a popup. A popup closes when 
 ### Entry points
 
 1. **Toolbar icon.** Clicking it opens the side panel for the current tab and starts a review if the tab is a supported game URL.
-2. **In-page button.** A content script adds an “Open review” button near the game-over area on chess.com. It uses the extension’s own style, not chess.com’s.
+2. **In-page button.** A content script adds an “Open review” button in the corner of every live game page, even during play: knowing that a game is over would mean reading the page. The panel refuses a game in progress (FR-1.6). It uses the extension’s own style, not chess.com’s.
 3. **Paste PGN.** Available in the side panel on any page, including unsupported ones.
 4. **Keyboard shortcut.** `Alt+Shift+R` (configurable in `chrome://extensions/shortcuts`) opens the panel.
 
@@ -138,7 +138,7 @@ Requirements use MUST for v1 scope and SHOULD for nice-to-have within the same p
 - **FR-1.2** A `GameResolver` MUST try sources in this order, stop at the first that returns a valid game, and record which one worked:
   1. **Callback JSON**: `GET https://www.chess.com/callback/{type}/game/{id}`. Undocumented. The response carries PGN headers and a TCN-encoded move list. Validate the shape with a Zod schema before use.
   2. **Public API**: `GET https://api.chess.com/pub/player/{username}/games/{YYYY}/{MM}`. Find the game whose `url` ends in `/{id}`. Also check the previous month when the game is within 24 h of a month boundary. Take the usernames from source 1 or from the page.
-  3. **Page scrape**: a content script reads the move list from the page DOM. Selectors live in one config file so they can be patched without touching logic.
+  3. **Page scrape** (deferred, see `docs/PHASE-2.md`): a content script reads the move list from the page DOM. Selectors live in one config file so they can be patched without touching logic.
   4. **Manual PGN**: the user pastes a PGN.
 - **FR-1.3** Every source MUST return the same `GameRecord` (see Architecture). A `TcnDecoder` MUST convert TCN to UCI moves and is unit-tested against at least 20 known games.
 - **FR-1.4** Network calls MUST time out after 5 s and retry once with backoff on 429 or 5xx. Requests run one at a time per host.
@@ -162,11 +162,11 @@ Requirements use MUST for v1 scope and SHOULD for nice-to-have within the same p
 - **FR-3.1** Convert the game into positions `P0..Pn` with chess.js, where `P0` is the start position and `Pk` is the position after ply `k`.
 - **FR-3.2** Terminal positions (checkmate, stalemate, insufficient material) are scored directly and never sent to the engine.
 - **FR-3.3** **Pass 1** analyses every non-terminal position with `MultiPV=2` and `N1 = clamp(nps x 0.15, 50k, 300k)` nodes. Jobs are queued in ply order so the graph fills left to right.
-- **FR-3.4** **Pass 2** re-analyses only critical positions with `MultiPV=3` and `N2 = clamp(nps x 1.5, 500k, 3M)` nodes. A position before ply `k` is critical when any of these hold after Pass 1:
-  - the move’s win-probability loss is within 2 points of a label boundary;
-  - the loss is 10 or more (Mistake, Miss or Blunder candidates);
-  - it is a Brilliant or Great candidate (section 5);
-  - the eval swings by 15 or more win-percentage points across the move. Pass 2 jobs run largest loss first. Pass 2 also re-analyses the position after the move, so both sides of the comparison use the same depth.
+- **FR-3.4** **Pass 2** re-analyses only critical moves with `MultiPV=3` and `N2 = clamp(nps x 1.5, 500k, 3M)` nodes. A move is critical when any of these hold after Pass 1:
+  - its loss is 10 or more, or within 1.5 points of the 5, 10 or 20 boundary;
+  - it is a Brilliant, Great or Miss candidate (section 5).
+
+  Moves that match the engine’s first choice are skipped unless they may be Brilliant or Great. Pass 2 searches the positions before and after each critical move, so both sides of the comparison use the same depth. Jobs run largest loss first. A second round picks up moves that only became critical in the first, and a review never re-searches more than 40 positions. *Changed in Phase 2: the first version of this rule selected nearly every move, see `docs/PHASE-2.md`.*
 - **FR-3.5** Labels are recomputed whenever a position’s result improves. A label shown from Pass 1 is marked provisional.
 - **FR-3.6** Modes: **Fast** = Pass 1 only, with N1 x 0.5. **Standard** (default) = Pass 1 + Pass 2. **Deep** = N1 x 2 and N2 x 3. The user can switch mode; cached results at a higher budget are reused.
 - **FR-3.7** The orchestrator emits typed events (`game`, `positionResult`, `moveLabel`, `progress`, `summary`, `done`, `error`) that the UI subscribes to. A new review cancels any running one.
@@ -174,8 +174,8 @@ Requirements use MUST for v1 scope and SHOULD for nice-to-have within the same p
 ### FR-4 Move classification and accuracy
 
 - **FR-4.1** Classification and accuracy MUST follow section 5 exactly, with thresholds kept in one config object.
-- **FR-4.2** The opening book is a bundled Polyglot `.bin` file (5 MB or less). A move is Book when the position before it and the move are in the book and no earlier move by that side has left the book.
-- **FR-4.3** The opening name (ECO code + name) SHOULD come from a bundled table such as the lichess `chess-openings` dataset (CC0) and show in the header.
+- **FR-4.2** The opening book is built from the lichess `chess-openings` dataset (CC0), bundled as one data file. A move is Book while every position up to and including the one it reaches is in a named opening line. *Changed in Phase 2: this replaces the Polyglot book.*
+- **FR-4.3** The opening name (ECO code + name) SHOULD come from the same data and show in the header.
 
 ### FR-5 Explanations
 
@@ -341,7 +341,7 @@ The adapter turns a URL into a `GameRecord`, the orchestrator sends engine jobs 
 | Component | Runs in | Responsibility |
 | --- | --- | --- |
 | Background service worker | `background.ts` | Opens the side panel on icon click or shortcut; relays “open review” from the content script; sets `sidePanel` per tab. No state. |
-| Content script | chess.com pages | Adds the “Open review” button when a game is over; answers DOM-scrape requests (FR-1.2 source 3). Never reads a live game. |
+| Content script | chess.com pages | Adds the “Open review” button on live game pages, decided by the address alone; lists the player names linked on the page for source 2. Never reads the board. |
 | Side panel app | `sidepanel.html` | UI, orchestrator, engine pool, cache. The whole product lives here. |
 | `SiteAdapter` | side panel | Matches URLs and runs the resolver chain for one site. `ChessComAdapter` in v1; `LichessAdapter` later. |
 | `AnalysisOrchestrator` | side panel | Builds positions, schedules Pass 1 and Pass 2, merges results, calls classifier, emits events. |
@@ -424,7 +424,7 @@ type OrchestratorEvent =
   | { type: 'error'; code: ErrorCode; message: string };
 ```
 
-`configHash` is a hash of the engine build, node budgets and `CLASSIFY_CONFIG`. Any change produces a new cache key.
+`configHash` is a hash of the extension version, the engine build, the budget formulas for the mode and `CLASSIFY_CONFIG`. The measured speed is left out, so a saved review stays valid after the speed test. Any change produces a new cache key.
 
 ### Extension points
 
@@ -488,8 +488,7 @@ open-game-review/
       sidepanel/            index.html, main.tsx, components/, state/
     public/
       engine/               stockfish*.js, *.wasm, *.nnue
-      book/openings.bin     Polyglot book
-      data/eco.tsv          opening names
+      data/openings.json    opening book and names
       icons/                original label icons + app icons
   e2e/                      Playwright specs + saved API responses
   docs/                     ARCHITECTURE.md, CLASSIFICATION.md, PRIVACY.md
@@ -602,9 +601,9 @@ The pure `core` package carries most of the risk and most of the tests. Network 
 
 ### Reference set
 
-- At least 30 games: 15 bullet or blitz, 15 rapid, ratings from 600 to 2200, including at least 5 games with a sacrifice and 5 decided by a blunder.
-- For each game, store the PGN and the expected label for every move in `fixtures/reference/*.json`. Expected labels come from a human reviewer, who may use the labels they saw in their own reviews as a guide. Do not scrape another site’s review output.
-- The report prints exact agreement, agreement within one category, a confusion matrix, and the mean absolute accuracy difference per player.
+- 10 games for Gate 2, and at least 30 before launch: 15 bullet or blitz, 15 rapid, ratings from 600 to 2200, including at least 5 games with a sacrifice and 5 decided by a blunder.
+- For each game, store the moves and the labels of the moves that stand out: Brilliant, Great, Miss, Inaccuracy, Mistake and Blunder. Every other move counts as fine. They live in `tools/reference`, with a local page for marking them. Labels come from a human reviewer, who may use the labels they saw in their own reviews as a guide. Do not scrape another site’s review output.
+- The report prints exact agreement, agreement within one category, Brilliant precision and a confusion matrix. The shares count only moves that the reviewer or the extension marked. Thresholds are tuned on one part of the set and reported on the rest.
 - Targets: 80% exact, 95% within one category, Brilliant precision 70% or higher (a false Brilliant is worse than a missed one).
 
 ### Required unit cases (non-exhaustive)
@@ -633,7 +632,7 @@ The pure `core` package carries most of the risk and most of the tests. Network 
 | AC-8 | A completed review | The user presses the right arrow | The board advances one ply; label, arrows and explanation update (in Phase 1 the explanation is the generic fallback) |
 | AC-9 | Any move labelled Inaccuracy or worse | It is selected | A one or two sentence explanation names the best move and “Show line” plays it |
 | AC-10 | A browser without cross-origin isolation | A review starts | The single-threaded engine runs and the review completes |
-| AC-11 | The reference set | The reference script runs | Targets in “Reference set” are met |
+| AC-11 | The reference set | `pnpm reference` runs | Targets in “Reference set” are met |
 | AC-12 | A keyboard-only user | They tab through the panel | Every control is reachable and visibly focused |
 
 ## Milestones and implementation plan
@@ -671,13 +670,13 @@ Goal: a usable review with labels from Pass 1.
 
 Goal: the full chess.com-style experience.
 
-- [ ] Pass 2 with critical-position selection and provisional labels.
-- [ ] Brilliant, Great, Miss and Book rules; Polyglot book; opening names.
-- [ ] SEE and the explainer with all motifs in FR-5.2.
-- [ ] Eval graph, key moments, “Show line”.
-- [ ] IndexedDB caching for reviews and positions; Fast, Standard and Deep modes; settings page.
-- [ ] DOM-scrape source and the in-page “Open review” button.
-- [ ] Reference set of 30 games and the reference report.
+- [x] Pass 2 with critical-position selection and provisional labels.
+- [x] Brilliant, Great, Miss and Book rules; opening book and names.
+- [x] SEE and the explainer with all motifs in FR-5.2.
+- [x] Eval graph, key moments, “Show line”.
+- [x] IndexedDB caching for reviews and positions; Fast, Standard and Deep modes; settings page.
+- [x] The in-page “Open review” button (the DOM-scrape source is deferred).
+- [ ] Reference set (10 games for Gate 2) and the reference report. The tools are ready; the games are not marked yet.
 
 **Gate 2:** all acceptance criteria AC-1 to AC-12 pass; reference targets met; NFR budgets met.
 
@@ -712,7 +711,7 @@ The largest risk is depending on chess.com’s undocumented endpoint; the resolv
 - **GPL-3.0.** Stockfish is GPL-3.0, so the extension is GPL-3.0. Publish the full source and link it from the store page and the About screen. Keep all third-party licenses in `THIRD_PARTY_LICENSES.md`.
 - **Trademarks.** Do not use “Chess.com” in the extension name or icon, and do not copy its icons, colours or label art. Describing compatibility in the description (“works with games on chess.com”) is acceptable.
 - **Terms of use.** The public API is offered for public use. The callback endpoint and DOM reading are not documented; use them only for the single game the user asks about, at human speed, with no bulk fetching. Review chess.com’s terms before launch.
-- **Opening data.** Use openly licensed data (the lichess `chess-openings` set is CC0); check the license of any Polyglot book before bundling.
+- **Opening data.** Use openly licensed data (the lichess `chess-openings` set is CC0).
 
 ### Open questions
 

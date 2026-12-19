@@ -54,3 +54,49 @@ Each step ends with passing tests and a local commit.
 
 1. **Now:** what your Phase 1 trial showed. Which labels looked wrong, and did the board turn to your side when you played Black?
 2. **At step 8:** mark the moves that stand out in 10 of your games.
+
+# Results (19 December 2026)
+
+Measured in the real side panel (headless Chromium) on the reference laptop: five pasted games in a row, 52 to 80 plies, starting from a new profile. The whole run was repeated three times; ranges cover all runs.
+
+| Budget | Target | Measured |
+| --- | --- | --- |
+| P1 first paint | 300 ms | 52 to 68 ms in a tab; 2.2 s on the first load after the browser starts |
+| P4 Pass 1 | 5 s | 3.6 to 3.7 s for the first review (80 plies), 2.3 to 3.1 s after that |
+| P5 final labels | 30 s | 8 to 19 s; 15 to 17 s for 80 plies |
+| P6 saved review | 200 ms | 50 to 52 ms |
+| P7 main-thread tasks | 50 ms | none over 50 ms in the last two runs; stepping 2.4 ms typical, 7.3 ms worst |
+| P8 peak memory | 400 MB | **406 to 410 MB, not met** |
+| P9 script bundle | 150 KB gzip | 74 KB |
+
+P2 and P3 were not measured again. Deep mode took 61 s for 80 plies, with Pass 1 done after 8 s.
+
+**Memory.** Use no longer grows from one review to the next: it settles at 340 to 360 MB. The peak comes for a few seconds early in the second review, from garbage Chrome has not collected yet. The script's own heap stays under 30 MB. Three engines instead of four would save about 50 MB and make both passes slower.
+
+## Acceptance criteria
+
+| Criterion | Status |
+| --- | --- |
+| AC-1 to AC-10 | Pass, in browser tests against saved responses. AC-2 as changed in Phase 0. |
+| AC-11 reference set | **Open.** The marking page and report work; no game has been marked yet. |
+| AC-12 keyboard only | Pass, in a browser test. |
+
+## Differences from the plan
+
+- The exchange evaluation lives in `board.ts`, not `see.ts`.
+- Pasted games get their id from the whole text, not only the moves. Otherwise a saved review of identical moves would show another game's players.
+- "Paste a PGN" is now available below a finished review too. Before, it was only on the start and error screens.
+
+## Known limits
+
+- **Great is generous.** By the PRD's rule, taking a piece the opponent has just hung counts as Great when every other move lets the result slip. The reference set will show whether that feels wrong.
+- **Generic texts are common.** When no motif is confirmed by the engine's line, the text only names the better move and the line.
+- **The button on chess.com** has only been tested on a mocked page.
+
+## Marking the reference games
+
+1. Run `corepack pnpm reference:mark` and open the address it prints.
+2. Go through each of the 10 games, mark the moves that stand out, and tick the box under the list when a game is done.
+3. Run `corepack pnpm reference` for the report, or `corepack pnpm reference --list` to see every disagreement.
+
+Six games are for tuning the thresholds. The other four are kept apart and give the result that counts. The games were picked by length alone, without looking at our labels.
