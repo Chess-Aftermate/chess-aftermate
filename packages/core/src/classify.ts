@@ -5,6 +5,8 @@ import { winFor } from './winprob.ts';
 export const CLASSIFY_CONFIG = {
   /** Largest loss for each label. */
   loss: { best: 0.05, excellent: 2, good: 5, inaccuracy: 10, mistake: 20 },
+  /** A known move that gives up more is judged like any other, so a popular trap is not praised. */
+  book: { maxLoss: 10 },
   /** Below the first number is losing, above the second winning. */
   buckets: { losing: 35, winning: 65 },
   brilliant: { maxLoss: 2, maxOtherWin: 90, minPlayedWin: 45 },
@@ -65,7 +67,7 @@ export function measureMove({ mover, played, before, after }: Pick<MoveContext, 
 export function classifyMove(ctx: MoveContext): Judgement {
   const wins = measureMove(ctx);
   if (ctx.legalMoves === 1) return { ...wins, label: 'forced', candidate: null };
-  if (ctx.isBook) return { ...wins, label: 'book', candidate: null };
+  if (ctx.isBook && wins.loss <= CLASSIFY_CONFIG.book.maxLoss) return { ...wins, label: 'book', candidate: null };
   const special = isBrilliant(ctx, wins) ? 'brilliant' : isGreat(ctx, wins) ? 'great' : null;
   if (special && ctx.deep) return { ...wins, label: special, candidate: null };
   return { ...wins, label: ordinaryLabel(ctx, wins), candidate: special };

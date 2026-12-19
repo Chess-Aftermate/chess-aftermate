@@ -59,7 +59,8 @@ describe('classifyMove', () => {
   });
 
   it('calls a known opening move Book, whatever the engine thinks', () => {
-    expect(move(50, -100, { isBook: true }).label).toBe('book');
+    expect(move(50, 0, { isBook: true }).label).toBe('book');
+    expect(move(50, -100, { isBook: true }).label).toBe('mistake');
   });
 
   it('needs an engine line', () => {

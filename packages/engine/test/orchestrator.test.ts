@@ -1,4 +1,4 @@
-import { parsePgn, type GameRecord, type OpeningData, type Score } from '@ogr/core';
+import { packOpenings, parsePgn, unpackOpenings, type GameRecord, type Score } from '@ogr/core';
 import { describe, expect, it, vi } from 'vitest';
 import {
   EnginePool,
@@ -13,7 +13,7 @@ import {
 import { nodeTransport } from './node-transport.ts';
 
 const game = parsePgn('1. f3 e5 2. g4 Qh4# 0-1');
-const openings: OpeningData = { names: [], positions: {} };
+const openings = unpackOpenings([], packOpenings(new Map()).buffer as ArrayBuffer);
 const QUICK: ReviewBudget = { pass1: { nodes: 1000, multipv: 2 }, pass2: null };
 const FULL: ReviewBudget = { ...QUICK, pass2: { nodes: 9000, multipv: 3 } };
 

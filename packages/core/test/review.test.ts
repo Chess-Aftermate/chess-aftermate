@@ -106,14 +106,14 @@ describe('summarise', () => {
   it('counts labels, ranks key moments by loss, and leaves book moves out of them', () => {
     const scores = game.map((entry) => entry.score!);
     const opening = { eco: 'A00', name: "Barnes Opening: Fool's Mate" };
-    const summary = summarise(reviewAll(), scores, opening);
+    const summary = summarise(reviewAll(), scores, { opening, leftBook: { ply: 1, usual: ['e4'] } });
     expect(summary.counts.w).toMatchObject({ inaccuracy: 1, blunder: 1, best: 0 });
     expect(summary.counts.b.best).toBe(2);
     expect(summary.keyMoments).toEqual([3, 1]);
     expect(summary.accuracy.b).toBe(100);
     expect(summary.accuracy.w).toBeLessThan(60);
-    expect(summary.opening).toBe(opening);
-    expect(summarise(reviewAll(1), scores, null).keyMoments).toEqual([3]);
+    expect(summary).toMatchObject({ opening, leftBook: { ply: 1, usual: ['e4'] } });
+    expect(summarise(reviewAll(1), scores, { opening: null, leftBook: null }).keyMoments).toEqual([3]);
   });
 });
 

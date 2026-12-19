@@ -2,6 +2,7 @@
 // Uses the smallest budgets, so the result does not depend on the machine.
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { availableParallelism } from 'node:os';
+import { unpackOpenings } from '../../packages/core/src/index.ts';
 import { covers, EngineKeeper, EnginePool, reviewBudget, reviewGame, withCache, workerCount } from '../../packages/engine/src/index.ts';
 import { nodeTransport } from '../../packages/engine/test/node-transport.ts';
 import { compare, describe, toVerdict } from './compare.ts';
@@ -11,7 +12,8 @@ const readJson = (path, fallback) => (existsSync(at(path)) ? JSON.parse(readFile
 
 const games = readJson('games.json');
 const marks = readJson('marks.json', {});
-const openings = readJson('../../extension/public/data/openings.json');
+const data = '../../extension/public/data/openings';
+const openings = unpackOpenings(readJson(`${data}.json`), Uint8Array.from(readFileSync(at(`${data}.bin`))).buffer);
 const results = readJson('.cache.json', {});
 const cache = {
   read: async (requests) => requests.map((asked) => (results[asked.fen] && covers(results[asked.fen].request, asked) ? results[asked.fen] : undefined)),

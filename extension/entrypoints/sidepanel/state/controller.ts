@@ -1,5 +1,5 @@
 import { createHttpClient, parseGameUrl, ResolveError, resolveChessComGame, type GameRef } from '@ogr/adapters';
-import { parsePgn, PgnError, positionsFromUci, type GameRecord, type GameReview, type OpeningData } from '@ogr/core';
+import { parsePgn, PgnError, positionsFromUci, unpackOpenings, type GameRecord, type GameReview, type OpeningData } from '@ogr/core';
 import {
   EngineKeeper,
   EnginePool,
@@ -21,7 +21,8 @@ import { loadSettings, settings } from '../../../lib/settings.ts';
 import * as store from './store.ts';
 
 const ENGINE_SCRIPT = 'engine/stockfish-19-lite-single.js';
-const OPENINGS_FILE = 'data/openings.json';
+const OPENING_NAMES = 'data/openings.json';
+const OPENING_POSITIONS = 'data/openings.bin';
 const NPS_KEY = 'nps';
 
 const http = createHttpClient({ fetch: fetch.bind(globalThis) });
@@ -60,7 +61,11 @@ async function readSpeed(): Promise<number> {
 
 let openings: Promise<OpeningData> | null = null;
 function loadOpenings(): Promise<OpeningData> {
-  openings ??= fetch(chrome.runtime.getURL(OPENINGS_FILE)).then((response) => response.json() as Promise<OpeningData>);
+  const load = (file: string): Promise<Response> => fetch(chrome.runtime.getURL(file));
+  openings ??= Promise.all([
+    load(OPENING_NAMES).then((response) => response.json() as Promise<OpeningData['names']>),
+    load(OPENING_POSITIONS).then((response) => response.arrayBuffer()),
+  ]).then(([names, positions]) => unpackOpenings(names, positions));
   return openings;
 }
 

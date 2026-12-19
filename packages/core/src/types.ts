@@ -1,3 +1,5 @@
+import type { LeftBook, Opening } from './openings.ts';
+
 export type Side = 'w' | 'b';
 
 /** White's point of view (FR-2.8). */
@@ -94,7 +96,8 @@ export interface ReviewSummary {
   counts: Record<Side, Record<MoveLabel, number>>;
   /** Plies with the largest losses, worst first. */
   keyMoments: number[];
-  opening: { eco: string; name: string } | null;
+  opening: Opening | null;
+  leftBook: LeftBook | null;
 }
 
 export interface GameReview {

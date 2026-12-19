@@ -175,8 +175,8 @@ Requirements use MUST for v1 scope and SHOULD for nice-to-have within the same p
 ### FR-4 Move classification and accuracy
 
 - **FR-4.1** Classification and accuracy MUST follow section 5 exactly, with thresholds kept in one config object.
-- **FR-4.2** The opening book is built from the lichess `chess-openings` dataset (CC0), bundled as one data file. A move is Book while every position up to and including the one it reaches is in a named opening line. *Changed in Phase 2: this replaces the Polyglot book.*
-- **FR-4.3** The opening name (ECO code + name) SHOULD come from the same data and show in the header.
+- **FR-4.2** The opening book joins two CC0 sources from lichess: the named lines of `chess-openings`, and the moves that players rated 1800 or more really chose in 457,441 games. A played move is in the book when it was seen in at least 10 games and 3% of the games that reached the position, or in 5 games and 10%. A move is Book while every position up to and including the one it reaches is in the book, unless it gives up more than 10 points (section 5). Where a game leaves the book, the review lists up to 3 moves that strong players usually choose there. *Changed in Phase 2: this replaces the Polyglot book. Changed in Phase 3: named lines alone stopped too early, for example before 3... g6 in the Pirc Defense.*
+- **FR-4.3** The opening name (ECO code + name) SHOULD come from the same data and show in the header. A position without a name of its own takes the name of the route most games took to reach it.
 
 ### FR-5 Explanations
 
@@ -251,7 +251,7 @@ Mate scores map to 100 (White mates) or 0 (Black mates). `Wm(P)` is the same val
 | Order | Label | Rule |
 | --- | --- | --- |
 | 1 | Forced | Only one legal move in `B`. |
-| 2 | Book | Move is in the opening book and the mover has not left book earlier (FR-4.2). |
+| 2 | Book | Move is in the opening book and the game has not left it earlier (FR-4.2), and `loss <= 10`. A popular trap that loses more is judged like any other move. |
 | 3 | Brilliant | All Brilliant conditions below hold. |
 | 4 | Great | All Great conditions below hold. |
 | 5 | Best | Played move equals `B`’s top move, or `loss` rounds to 0.0. |
@@ -310,10 +310,10 @@ Forced moves are excluded. Book moves count as 100. Label the score “Accuracy�
 export function classifyMove(ctx: MoveContext, cfg = CLASSIFY_CONFIG): MoveLabel {
   const { legalMoves, isBook, best, played, before, after, prev } = ctx;
   if (legalMoves === 1) return 'forced';
-  if (isBook) return 'book';
   const bestWin = winFor(ctx.mover, before.lines[0].score);
   const playedWin = playedWinFor(ctx);            // section 5 rules
   const loss = Math.max(0, bestWin - playedWin);
+  if (isBook && loss <= cfg.book) return 'book';   // 10
   if (ctx.deep && isBrilliant(ctx, bestWin, playedWin, loss, cfg)) return 'brilliant';
   if (ctx.deep && isGreat(ctx, bestWin, cfg)) return 'great';
   if (played === best || round1(loss) === 0) return 'best';
@@ -488,7 +488,8 @@ open-game-review/
       sidepanel/            index.html, main.tsx, components/, state/
     public/
       engine/               stockfish*.js, *.wasm, *.nnue
-      data/openings.json    opening book and names
+      data/openings.json    opening names
+      data/openings.bin     every position of the opening book
       icons/                original label icons + app icons
   e2e/                      Playwright specs + saved API responses
   docs/                     ARCHITECTURE.md, CLASSIFICATION.md, PRIVACY.md

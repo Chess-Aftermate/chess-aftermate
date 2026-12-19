@@ -79,7 +79,7 @@ export async function reviewGame(game: GameRecord, options: ReviewOptions): Prom
   const positions = readPositions(game);
   await pause();
   signal.throwIfAborted();
-  const { bookPlies, opening } = findOpening(positions, openings);
+  const book = findOpening(positions, openings);
   onEvent({ type: 'game', game, positions });
   await pause();
 
@@ -93,7 +93,7 @@ export async function reviewGame(game: GameRecord, options: ReviewOptions): Prom
 
   /** Labels the move that led to `ply`, once both of its positions have a score. */
   const label = (ply: number): void => {
-    const move = reviewMove(analysed, ply, bookPlies);
+    const move = reviewMove(analysed, ply, book.bookPlies);
     if (!move) return;
     moves[ply - 1] = move;
     onEvent({ type: 'moveLabel', move });
@@ -125,7 +125,7 @@ export async function reviewGame(game: GameRecord, options: ReviewOptions): Prom
   const summary = (): ReviewSummary => {
     const scores = analysed.map(({ score }) => score).filter((score) => score !== null);
     if (scores.length !== positions.length) throw new Error('Some positions have no result');
-    return summarise(moves, scores, opening);
+    return summarise(moves, scores, book);
   };
 
   const firstPass = async (): Promise<void> => {

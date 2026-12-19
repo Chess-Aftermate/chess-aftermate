@@ -2,7 +2,7 @@ import type { Move } from 'chess.js';
 import { gameAccuracy, moveAccuracy } from './accuracy.ts';
 import { classifyMove, measureMove } from './classify.ts';
 import { explainMove } from './explain.ts';
-import type { Opening } from './openings.ts';
+import type { BookResult } from './openings.ts';
 import { playLine, type GamePosition } from './positions.ts';
 import { findSacrifice, isRecapture, type Offer } from './sacrifice.ts';
 import { MOVE_LABELS, type EngineLine, type LineMove, type MoveLabel, type MoveReview, type ReviewSummary, type Score, type Side } from './types.ts';
@@ -109,7 +109,11 @@ function previousMove(game: readonly AnalysedPosition[], ply: number): { loss: n
 
 const UNCOUNTED: readonly MoveLabel[] = ['forced', 'book'];
 
-export function summarise(moves: readonly MoveReview[], scores: readonly Score[], opening: Opening | null): ReviewSummary {
+export function summarise(
+  moves: readonly MoveReview[],
+  scores: readonly Score[],
+  { opening, leftBook }: Pick<BookResult, 'opening' | 'leftBook'>,
+): ReviewSummary {
   const noCounts = (): Record<MoveLabel, number> =>
     Object.fromEntries(MOVE_LABELS.map((label) => [label, 0])) as Record<MoveLabel, number>;
   const counts: Record<Side, Record<MoveLabel, number>> = { w: noCounts(), b: noCounts() };
@@ -126,5 +130,6 @@ export function summarise(moves: readonly MoveReview[], scores: readonly Score[]
       .slice(0, REVIEW_CONFIG.maxKeyMoments)
       .map((move) => move.ply),
     opening,
+    leftBook,
   };
 }

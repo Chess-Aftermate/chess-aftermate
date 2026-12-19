@@ -181,4 +181,10 @@ CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
 CC0 1.0 · https://github.com/lichess-org/chess-openings
 
-Converted to `data/openings.json` by `scripts/build-openings.mjs`.
+Converted to `data/openings.json` and `data/openings.bin` by `scripts/build-openings.mjs`.
+
+## Opening moves (lichess game database)
+
+CC0 1.0 · https://database.lichess.org
+
+Counted from the moves of 457,441 games into `data/openings/played.txt` by `scripts/extract-games.py` and `scripts/count-openings.mjs`. No player names are read or kept.
