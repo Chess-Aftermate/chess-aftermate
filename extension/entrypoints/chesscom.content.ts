@@ -1,6 +1,8 @@
 import { CHESSCOM } from '@ogr/adapters/config';
+import { parseGameUrl } from '@ogr/adapters/url';
 import { defineContentScript } from 'wxt/utils/define-content-script';
-import { READ_USERNAMES } from '../lib/messages.ts';
+import { OPEN_REVIEW, READ_USERNAMES } from '../lib/messages.ts';
+import { addReviewButton } from '../lib/review-button.ts';
 
 export default defineContentScript({
   matches: ['https://www.chess.com/*'],
@@ -13,5 +15,12 @@ export default defineContentScript({
         .filter((name) => name !== undefined);
       sendResponse([...new Set(names)]);
     });
+
+    const button = addReviewButton(() => void chrome.runtime.sendMessage(OPEN_REVIEW));
+    // Decided by the address alone, so nothing is read from a live game. The panel refuses one in progress.
+    const update = (): void => button.show(parseGameUrl(location.href)?.type === 'live');
+    update();
+    // chess.com changes page without loading a new document.
+    (globalThis as { navigation?: EventTarget }).navigation?.addEventListener('currententrychange', update);
   },
 });

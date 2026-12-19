@@ -1,9 +1,11 @@
 import { screen } from '../state/store.ts';
 import { Board, EvalBar, Steps } from './Board.tsx';
+import { EvalGraph } from './EvalGraph.tsx';
 import { Explanation } from './Explanation.tsx';
 import { MoveList } from './MoveList.tsx';
 import { DebugButton, Idle, Offer, ProblemMessage } from './Messages.tsx';
-import { Header, Progress, Summary } from './Summary.tsx';
+import { Settings } from './Settings.tsx';
+import { Header, KeyMoments, Progress, Summary } from './Summary.tsx';
 
 export function App() {
   const { value } = screen;
@@ -19,16 +21,19 @@ export function App() {
             <Header />
             <Progress />
             <Summary />
+            <KeyMoments />
             <div class="board-row">
               <EvalBar />
               <Board />
             </div>
             <Steps />
+            <EvalGraph />
             <Explanation />
             <MoveList />
           </>
         )}
       </main>
+      <Settings />
       <footer>
         <DebugButton />
       </footer>

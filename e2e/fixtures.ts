@@ -25,6 +25,8 @@ interface Fixtures {
   worker: Worker;
   site: Site;
   errors: string[];
+  /** Sets the review mode before the panel opens. Fast leaves out the second pass, which most tests do not need. */
+  mode: 'fast' | 'standard';
   /**
    * Opens a page in a tab, with the panel page behind it in another tab. Playwright cannot control the
    * real side panel or mock its requests; smoke.spec.ts checks that it opens.
@@ -57,6 +59,7 @@ export const test = base.extend<Fixtures>({
     await use(context.serviceWorkers()[0] ?? (await context.waitForEvent('serviceworker')));
   },
   errors: async ({}, use) => use([]),
+  mode: ['fast', { option: true }],
   site: async ({ context }, use) => {
     const { callback, publicGame } = fixture();
     const site: Site = {
@@ -83,7 +86,8 @@ export const test = base.extend<Fixtures>({
     });
     await use(site);
   },
-  openPanel: async ({ context, worker, errors, site: _mocked }, use) => {
+  openPanel: async ({ context, worker, errors, mode, site: _mocked }, use) => {
+    await worker.evaluate((value) => chrome.storage.sync.set({ mode: value }), mode);
     await use(async (url) => {
       const panel = await context.newPage();
       panel.on('console', (message) => message.type() === 'error' && errors.push(message.text()));

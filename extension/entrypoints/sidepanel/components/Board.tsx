@@ -4,8 +4,9 @@ import { Chessboard } from 'cm-chessboard/src/Chessboard.js';
 import { Arrows } from 'cm-chessboard/src/extensions/arrows/Arrows.js';
 import { Markers } from 'cm-chessboard/src/extensions/markers/Markers.js';
 import { useEffect, useRef } from 'preact/hooks';
-import { formatMove, formatScore } from '../../../lib/format.ts';
-import { bottom, currentMove, game, goTo, lastPly, ply, positions, scores } from '../state/store.ts';
+import { formatScore } from '../../../lib/format.ts';
+import { settings } from '../../../lib/settings.ts';
+import { bottom, currentMove, game, lastPly, line, ply, scores, step, view } from '../state/store.ts';
 import { LABEL_NAMES, LabelIcon } from './LabelIcon.tsx';
 
 const ANIMATION_MS = 150;
@@ -22,7 +23,7 @@ export function Board() {
   useEffect(() => {
     const reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
     board.current = new Chessboard(host.current!, {
-      position: positions.peek()[ply.peek()]?.fen,
+      position: view.peek()?.fen,
       orientation: bottom.peek(),
       assetsUrl: chrome.runtime.getURL('board/'),
       style: { cssClass: 'review', animationDuration: reduced ? 0 : ANIMATION_MS },
@@ -33,29 +34,28 @@ export function Board() {
 
   useSignalEffect(() => void board.current?.setOrientation(bottom.value));
   useSignalEffect(() => {
-    const position = positions.value[ply.value];
-    if (position) void board.current?.setPosition(position.fen, true);
+    if (view.value) void board.current?.setPosition(view.value.fen, true);
   });
   useSignalEffect(() => {
-    const view = board.current;
-    const uci = game.value?.movesUci[ply.value - 1];
-    const bestUci = currentMove.value?.bestUci;
-    if (!view) return;
-    view.removeMarkers();
-    view.removeArrows();
+    const shown = board.current;
+    const uci = view.value?.lastUci;
+    const bestUci = view.value?.review?.bestUci;
+    const { bestArrow } = settings.value;
+    if (!shown) return;
+    shown.removeMarkers();
+    shown.removeArrows();
     if (!uci) return;
-    view.addMarker(LAST_MOVE, uci.slice(0, 2));
-    view.addMarker(LAST_MOVE, uci.slice(2, 4));
-    if (!bestUci) return;
-    if (bestUci !== uci) view.addArrow(PLAYED_ARROW, uci.slice(0, 2), uci.slice(2, 4));
-    view.addArrow(BEST_ARROW, bestUci.slice(0, 2), bestUci.slice(2, 4));
+    shown.addMarker(LAST_MOVE, uci.slice(0, 2));
+    shown.addMarker(LAST_MOVE, uci.slice(2, 4));
+    if (!bestUci || !bestArrow) return;
+    if (bestUci !== uci) shown.addArrow(PLAYED_ARROW, uci.slice(0, 2), uci.slice(2, 4));
+    shown.addArrow(BEST_ARROW, bestUci.slice(0, 2), bestUci.slice(2, 4));
   });
 
-  const position = positions.value[ply.value];
-  const turn = position?.turn === 'b' ? 'Black' : 'White';
-  const after = position?.san ? `, after ${formatMove(position.ply, position.san)}` : '';
+  const turn = view.value?.fen.split(' ')[1] === 'b' ? 'Black' : 'White';
+  const after = view.value?.after ? `, after ${view.value.after}` : '';
   return (
-    <div class="board-view" role="img" aria-label={`${turn} to move${after}`}>
+    <div class={`board-view board-${settings.value.board}`} role="img" aria-label={`${turn} to move${after}`}>
       <div ref={host} aria-hidden="true" />
       <MoveBadge />
     </div>
@@ -64,8 +64,8 @@ export function Board() {
 
 /** The label icon on the corner of the square the piece moved to. */
 function MoveBadge() {
-  const move = currentMove.value;
-  if (!move) return null;
+  const move = view.value?.review;
+  if (!move || !settings.value.labelOnBoard) return null;
   const file = move.uci.charCodeAt(2) - 'a'.charCodeAt(0);
   const rank = Number(move.uci[3]) - 1;
   const [column, row] = bottom.value === 'w' ? [file, 7 - rank] : [7 - file, rank];
@@ -82,8 +82,10 @@ function whiteShare(score: Score): number {
 }
 
 export function EvalBar() {
-  const isEnd = ply.value === lastPly.value && 'mate' in (scores.value[ply.value] ?? {});
-  const score = scores.value[ply.value];
+  // The engine's line keeps the value of the position it starts from.
+  const at = line.value ? line.value.ply - 1 : ply.value;
+  const score = scores.value[at];
+  const isEnd = at === lastPly.value && 'mate' in (score ?? {});
   const text = !score ? '...' : isEnd ? game.value!.result : formatScore(score);
   return (
     <div class={`eval-bar ${bottom.value === 'b' ? 'flipped' : ''}`} role="img" aria-label={`Evaluation ${text}`}>
@@ -94,19 +96,19 @@ export function EvalBar() {
 }
 
 export function Steps() {
-  const at = ply.value;
-  const end = lastPly.value;
-  const step = (name: string, icon: string, target: number, disabled: boolean) => (
-    <button type="button" aria-label={name} title={name} disabled={disabled} onClick={() => goTo(target)}>
+  const at = line.value?.at ?? ply.value;
+  const end = line.value?.moves.length ?? lastPly.value;
+  const button = (name: string, icon: string, by: number, disabled: boolean) => (
+    <button type="button" aria-label={name} title={name} disabled={disabled} onClick={() => step(by)}>
       {icon}
     </button>
   );
   return (
     <div class="steps">
-      {step('First position', '⏮', 0, at === 0)}
-      {step('Previous move', '◀', at - 1, at === 0)}
-      {step('Next move', '▶', at + 1, at === end)}
-      {step('Last position', '⏭', end, at === end)}
+      {button('First position', '⏮', -at, at === 0)}
+      {button('Previous move', '◀', -1, at === 0)}
+      {button('Next move', '▶', 1, at === end)}
+      {button('Last position', '⏭', end - at, at === end)}
       <button type="button" onClick={() => (bottom.value = bottom.value === 'w' ? 'b' : 'w')}>
         Flip board
       </button>

@@ -1,5 +1,5 @@
 import { useSignal } from '@preact/signals';
-import { retryLast, reviewOffered, reviewPgn } from '../state/controller.ts';
+import { reviewAgain, reviewOffered, reviewPgn } from '../state/controller.ts';
 import { debug, offer, type Problem } from '../state/store.ts';
 
 const PROBLEMS: Record<Problem, { title: string; text?: string; retry?: string }> = {
@@ -35,7 +35,7 @@ export function ProblemMessage({ problem }: { problem: Problem }) {
         {text && <p>{text}</p>}
       </div>
       {retry && (
-        <button type="button" class="primary" onClick={retryLast}>
+        <button type="button" class="primary" onClick={() => reviewAgain()}>
           {retry}
         </button>
       )}
