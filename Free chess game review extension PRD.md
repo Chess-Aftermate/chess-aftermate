@@ -518,6 +518,7 @@ chess-aftermate/
       pieces/               three open piece sets
       icon/                 app icon, from logo/
   web/                      the page for phones (Vite); reuses the panel’s parts
+  store/                    text and pictures of the Chrome Web Store listing
   logo/                     the logo as SVG and PNG, and the script that draws it
   e2e/                      Playwright specs + saved API responses
   docs/                     ARCHITECTURE.md, CLASSIFICATION.md, PRIVACY.md
@@ -532,7 +533,7 @@ WXT generates this from `wxt.config.ts`. The built `manifest.json` MUST match it
   "manifest_version": 3,
   "name": "Chess Aftermate",
   "version": "0.1.0",
-  "description": "Free chess game review with Stockfish, running in your browser.",
+  "description": "Free, full reviews of your finished chess.com games. Stockfish runs on your computer: no account, no limits, nothing uploaded.",
   "minimum_chrome_version": "123",
   "action": { "default_title": "Review this game" },
   "side_panel": { "default_path": "sidepanel.html" },
@@ -719,7 +720,7 @@ Goal: the full chess.com-style experience.
 
 ### Phase 3: Launch and expand (about 2 weeks)
 
-- [ ] Chrome Web Store listing: original icons (drawn) and screenshots, privacy statement, GPL source link.
+- [ ] Chrome Web Store listing. Text, pictures, privacy answers and source link are in `store/`; still to do: the owner's developer account and the submission.
 - [x] Deeper opening book, a reason for every move, and half the waiting time.
 - [x] New panel with a board of our own, in light and dark.
 - [x] Retry-your-mistakes mode (FR-6.6), trying moves (FR-6.7), sharing (FR-6.8), own tab and recent reviews (FR-6.9).

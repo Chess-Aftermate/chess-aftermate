@@ -20,7 +20,8 @@ export default defineConfig({
   },
   manifest: {
     name: APP_NAME,
-    description: 'Free chess game review with Stockfish, running in your browser.',
+    // The store's summary. 132 characters at most.
+    description: 'Free, full reviews of your finished chess.com games. Stockfish runs on your computer: no account, no limits, nothing uploaded.',
     minimum_chrome_version: '123',
     action: { default_title: 'Review this game' },
     permissions: ['sidePanel', 'storage'],
