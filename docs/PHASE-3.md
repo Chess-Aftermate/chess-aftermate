@@ -119,12 +119,39 @@ In the real side panel, two runs of two games in a row (80 and 52 plies) on a qu
 - With every engine result, the report used to write the text of all key moments again, and three moves were checked for a sacrifice from scratch. Both now remember what cannot have changed. With the processor slowed four times, tasks over 50 ms went from 43 to 12, and the review from 19.4 to 12.8 s.
 - On a busy machine, before that change, the same games took up to 5.8 s to all labels and 14.5 s to the final ones.
 
-## 8. Left out on purpose
+## 8. On to the phone
+
+"Continue on phone" in a finished report shows a QR code (FR-6.10). It opens a page with the same report, moves and reasons, where moves can be tried and mistakes retried.
+
+**No server holds anything.** The review is in the code itself, after the `#` of the link, which browsers keep to themselves. `packages/core/src/pack.ts` stores the moves and what the engine found, each as a choice out of as many as there are. Labels, reasons and accuracy are worked out again by the same rules and come out the same: the tests compare every field and sentence of three real reviews, and a browser test reads a code from a screenshot and compares every move with the panel.
+
+| Game | Plies | As saved | In the code | Code version |
+| --- | --- | --- | --- | --- |
+| 10 minutes | 62 | 30 KB | 707 bytes | 19 |
+| 3 minutes | 67 | 33 KB | 764 bytes | 20 |
+| Without clocks | 80 | 39 KB | 661 bytes | 18 |
+
+A long game first loses the last two plies of the engine's lines (no text of the three games changed), then the clocks, then two more plies. The most that is used is version 25.
+
+**Speed.** The code shows 0.1 to 0.2 s after the click. The page is 350 KB, of which the report needs about 80, and the engine (1.2 MB compressed) comes only when somebody tries a move.
+
+| | Report on screen |
+| --- | --- |
+| Slow 4G, processor slowed four times | 1.9 to 2.1 s |
+| Good 4G, processor slowed twice | 0.8 to 0.9 s |
+| Wi-Fi, this computer | 0.3 s |
+
+**Fair play.** A phone cannot tell whether a game is being played elsewhere, so trying moves is always on there. That is an exception to FR-1.6, decided by the owner. The page only opens reviews of finished games, and has no box for a PGN or a position.
+
+**Still to check on real phones:** how dense a code a camera reads comfortably. The limit of version 25 is an estimate until then.
+
+## 9. Left out on purpose
 
 Functions that other review extensions have and this one does not: puzzles and opening courses, a profile of somebody's playing style, other languages, and sounds. The first two need a server or a large collection, and the review itself came first.
 
-## 9. Still open
+## 10. Still open
 
 - The reference set for Gate 2: 10 games to be marked by hand.
 - Lichess needs a new host permission, which is a decision for the owner.
 - The store listing: the product's name, screenshots, privacy statement, and a public address for the source.
+- The public address of the page for phones. Until it is set in `extension/lib/phone.ts`, the button is hidden.

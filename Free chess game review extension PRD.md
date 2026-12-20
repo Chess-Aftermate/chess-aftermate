@@ -23,7 +23,7 @@ Chess.com limits full Game Review (move labels, accuracy, explanations) on free 
 
 - Live analysis during a game. The extension must never show engine output while a game is in progress (fair-play rule, see FR-1.6).
 - Exact reproduction of chess.com’s labels or CAPS score. The product approximates them with a published, transparent method.
-- Mobile browsers, Safari and Firefox (Firefox is Phase 3).
+- The extension in mobile browsers, Safari and Firefox (Firefox is Phase 3). A finished review can be taken to a phone (FR-6.10).
 - Daily (correspondence) games. Deferred for now; see FR-1.7.
 - User accounts, cloud sync or a paid tier.
 
@@ -147,7 +147,7 @@ Requirements use MUST for v1 scope and SHOULD for nice-to-have within the same p
 - **FR-1.3** Every source MUST return the same `GameRecord` (see Architecture). A `TcnDecoder` MUST convert TCN to UCI moves and is unit-tested against at least 20 known games.
 - **FR-1.4** Network calls MUST time out after 5 s and retry once with backoff on 429 or 5xx. Requests run one at a time per host.
 - **FR-1.5** The PGN parser MUST accept standard PGN including comments, NAGs, clock tags (`{[%clk 0:09:58]}`) and variations (variations are ignored). Clock times SHOULD be kept and shown per move.
-- **FR-1.6 Fair play.** The extension MUST NOT start an engine for a game that has no final result (PGN result `*` or the callback reports it unfinished). It MUST NOT read any position from a live board while a game is in progress. This rule protects users from fair-play bans and keeps the extension within Chrome Web Store policy. *Added in Phase 3:* moves can be tried on the board of a finished game (FR-6.7), so this MUST be off while a play page, or the page of any game other than the one on show, is in front in any window.
+- **FR-1.6 Fair play.** The extension MUST NOT start an engine for a game that has no final result (PGN result `*` or the callback reports it unfinished). It MUST NOT read any position from a live board while a game is in progress. This rule protects users from fair-play bans and keeps the extension within Chrome Web Store policy. *Added in Phase 3:* moves can be tried on the board of a finished game (FR-6.7), so this MUST be off while a play page, or the page of any game other than the one on show, is in front in any window. *Exception for phones, decided by the owner:* a page on a phone (FR-6.10) cannot know what else is open, so moves can always be tried there. It only opens reviews of games with a final result, and MUST NOT offer a way to paste a game or set up a position.
 - **FR-1.7** Daily (correspondence) games are deferred. Their URLs MUST still be recognised, and the panel shows “Daily games are not supported yet” with the paste box. No request is made and no engine starts. `/game/{id}` is treated as a live game. When daily support is added, FR-1.6 applies unchanged.
 
 ### FR-2 Engine
@@ -218,6 +218,7 @@ Other moves say what they do: win or trade something, attack, defend, fork, pin,
 - **FR-6.7** Trying moves: any legal move can be played on the board, from any position of the game or of a line. It MUST get a label and a reason by the same rules as the moves of the game, first from a quick search and then from deeper ones. The best reply can be played, and one click leads back to the game. FR-1.6 says when this is off.
 - **FR-6.8** Sharing: the review as a picture (1200 by 630, with or without names) and as a PGN with evaluations, labels and comments. Both can be copied or saved. They are made on this computer and nothing is uploaded.
 - **FR-6.9** A review can be opened in a tab of its own. The most recent reviews can be opened again without the game’s page, and without a request. Where there are none yet, a sample game is offered.
+- **FR-6.10** Continue on phone: once a review has finished, a button shows it as a QR code. Scanning it opens a page that shows the same report, moves, labels and reasons, at the move that was on show and from the same side. Moves can be tried and mistakes retried there (FR-6.6, FR-6.7); the engine is fetched only then. The code holds the whole review, packed into digits by `packReview`, after the `#` of the link: browsers never send that part. It can leave out names and ratings. The link can be copied too. A game that is too long gives up the end of the engine’s lines and the clocks first, and then offers only the link. Codes that were given out MUST keep working: the page reads every format there ever was.
 
 ### FR-7 Storage and caching
 
@@ -231,7 +232,7 @@ Mode (Fast, Standard, Deep) · show move arrows · show label on the board · sh
 
 ### FR-9 Privacy and telemetry
 
-- **FR-9.1** v1 sends no analytics and no game data to any server other than chess.com for fetching the game.
+- **FR-9.1** v1 sends no analytics and no game data to any server other than chess.com for fetching the game. The extension never contacts the page of FR-6.10: only a phone that scans a code opens it, and its server sees a visit, not the game. That page MUST NOT contact any other address, which its content security policy enforces. Its address is `PHONE_PAGE` in `extension/lib/phone.ts` (GitHub Pages; not published yet).
 - **FR-9.2** Errors are logged locally and shown in a “Copy debug info” panel the user can paste into a bug report.
 
 ## Move classification and accuracy spec
@@ -466,6 +467,7 @@ The stack is TypeScript end to end, built with WXT, with a small UI library so t
 | Pieces | Three sets from Lichess: Staunton (MIT), Flat (GPL-3.0+), Classic (GPL-2.0+) | see `THIRD_PARTY_LICENSES.md` | All allowed in a GPL-3.0 release |
 | Engine | Stockfish 17+ WASM lite builds (for example the `stockfish` npm package) | GPL-3.0 | Strongest free engine |
 | Storage | `idb` | ISC | Promise wrapper for IndexedDB |
+| QR codes | `qrcode-generator` | MIT | No dependencies, 7 KB, loaded only when a code is shown |
 | Validation | `zod` | MIT | Check undocumented API responses |
 | Eval graph | Hand-rolled SVG | n/a | Under 200 lines, full control |
 | Unit tests | Vitest | MIT | Fast, runs `core` in Node |
@@ -488,6 +490,7 @@ open-game-review/
       src/story.ts          the game in one or two sentences
       src/pgn.ts            PGN to GameRecord
       src/tcn.ts            chess.com TCN decoder
+      src/pack.ts           a whole review as digits, for a link or QR code
       test/                 unit tests + reference games (fixtures/*.json)
     engine/
       src/uci.ts            UciClient, info-line parser
@@ -510,6 +513,7 @@ open-game-review/
       data/openings.bin     every position of the opening book
       pieces/               three open piece sets
       icon/                 app icon, drawn in docs/icon.svg
+  web/                      the page for phones (Vite); reuses the panel’s parts
   e2e/                      Playwright specs + saved API responses
   docs/                     ARCHITECTURE.md, CLASSIFICATION.md, PRIVACY.md
 ```
@@ -582,7 +586,7 @@ Phase 0 MUST measure engine speed in nodes per second and confirm NFR-P4 and NFR
 
 - NFR-S1: No remote code. All JS and WASM ship in the package.
 - NFR-S2: Only the permissions in the target manifest. Any new permission needs a written reason in this PRD.
-- NFR-S3: No personal data leaves the device. A `PRIVACY.md` and a store privacy statement say so.
+- NFR-S3: No personal data leaves the device, except in a code, link, picture or PGN that the user makes to share it. `docs/PRIVACY.md` and a store privacy statement say so.
 - NFR-S4: Content scripts never inject HTML from network responses; all text is set with `textContent`.
 
 ### Accessibility
@@ -597,6 +601,7 @@ Phase 0 MUST measure engine speed in nodes per second and confirm NFR-P4 and NFR
 - NFR-C1: Chrome 123 or newer (March 2024; it was 116 before Phase 3) and Chromium browsers (Edge, Brave, Arc) on Windows, macOS and Linux.
 - NFR-C2: Works with chess.com in any interface language; parsing never depends on visible English text.
 - NFR-C3: Standard chess only in v1. Chess960 and other variants show “Variant not supported yet”.
+- NFR-C4: The page for phones needs Safari on iOS 17.5, Chrome 123 or Firefox 125, or newer. Older browsers get a message.
 
 ### Maintainability
 
@@ -657,6 +662,8 @@ The pure `core` package carries most of the risk and most of the tests. Network 
 | AC-13 | A completed review | The user plays another legal move on the board | It gets a label, a reason and the best reply, and one click leads back to the game |
 | AC-14 | A play page or another game’s page is in front in any window | The user tries to move a piece | Nothing moves, no search starts, and the panel says why |
 | AC-15 | A game with mistakes | The user retries them | Each is asked, judged and, when not solved, answered; the result is counted |
+| AC-16 | A completed review | The user scans its code with a phone | The phone shows the same report, labels and reasons, at the same move, and no request carries the game |
+| AC-17 | A review on a phone | The user tries a move or retries a mistake | It is judged as in the panel; the engine was not fetched before |
 
 ## Milestones and implementation plan
 
@@ -709,6 +716,7 @@ Goal: the full chess.com-style experience.
 - [x] Deeper opening book, a reason for every move, and half the waiting time.
 - [x] New panel with a board of our own, in light and dark.
 - [x] Retry-your-mistakes mode (FR-6.6), trying moves (FR-6.7), sharing (FR-6.8), own tab and recent reviews (FR-6.9).
+- [x] Going on with a review on a phone (FR-6.10). Still to do: its public address.
 - [ ] Lichess adapter.
 - [ ] Firefox build through WXT (sidebar instead of side panel).
 - [ ] Optional: opt-in language-model coach with the user’s own key; optional shared review cache on a serverless backend.
@@ -782,6 +790,8 @@ Work phase by phase, keep `core` pure, and stop at each gate to report results b
 pnpm install          install all workspace packages
 pnpm dev              WXT dev build with hot reload (load extension/.output/chrome-mv3)
 pnpm build            production build + zip for the store
+pnpm build:web        the page for phones, into web/dist
+pnpm preview:web      serves that page on this computer
 pnpm test             Vitest across all packages
 pnpm test:e2e         Playwright with the unpacked extension
 pnpm reference        reference-set report for classification
