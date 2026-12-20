@@ -1,10 +1,58 @@
+import { formatMove, SIDE_NAME } from '@ogr/core';
 import { useComputed, useSignalEffect } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
 import { formatSpent } from '../../../lib/format.ts';
-import { goTo, isAway, isProvisional, moves, NOTABLE, ply, positions, timeSpent } from '../state/store.ts';
-import { LABEL_NAMES, LabelIcon } from './LabelIcon.tsx';
+import { goTo, isAway, isProvisional, moves, NOTABLE, ply, positions, stops, timeSpent, tour, type Tour } from '../state/store.ts';
+import { IconButton } from './Icon.tsx';
+import { LABEL_NAMES, LABEL_PLURALS, LabelIcon } from './LabelIcon.tsx';
 
-export function MoveList() {
+/** Every move of the game, or only those being gone through. */
+export const MoveList = () => (tour.value ? <Stops on={tour.value} /> : <AllMoves />);
+
+const capitalised = (text: string): string => text[0]!.toUpperCase() + text.slice(1);
+
+/** The moves of one type, or those behind the lesson, until somebody asks for all of them again. */
+function Stops({ on }: { on: Tour }) {
+  const list = useRef<HTMLOListElement>(null);
+  const at = ply.value;
+  useEffect(() => {
+    const [box, chip] = [list.current, list.current?.querySelector<HTMLElement>('[aria-current]')];
+    if (!box || !chip) return;
+    box.scrollTop = chip.offsetTop - (box.clientHeight - chip.offsetHeight) / 2;
+    box.scrollLeft = chip.offsetLeft - (box.clientWidth - chip.offsetWidth) / 2;
+  }, [at]);
+  const isLesson = 'plies' in on;
+  const title = isLesson ? 'To work on' : on.side ? `${SIDE_NAME[on.side]}’s ${LABEL_PLURALS[on.label]}` : capitalised(LABEL_PLURALS[on.label]);
+  const place = stops.value.indexOf(at) + 1;
+  return (
+    <section class="tour" aria-labelledby="tour">
+      <header>
+        <h2 id="tour">{title}</h2>
+        <span class="facts">
+          {place > 0 && `${place} of `}
+          {stops.value.length}
+        </span>
+        <IconButton icon="close" name="Show all moves" onClick={() => (tour.value = null)} />
+      </header>
+      <ol ref={list}>
+        {stops.value.map((target) => {
+          const move = moves.value[target];
+          return (
+            <li key={target}>
+              <button type="button" aria-current={target === at && !isAway.value ? 'true' : undefined} onClick={() => goTo(target)}>
+                {move && <LabelIcon label={move.label} />}
+                {formatMove(target, positions.value[target]!.move!.san)}
+                {move && isLesson && <span class="visually-hidden">, {LABEL_NAMES[move.label]}</span>}
+              </button>
+            </li>
+          );
+        })}
+      </ol>
+    </section>
+  );
+}
+
+function AllMoves() {
   const list = useRef<HTMLOListElement>(null);
   // A short panel lays the moves out in one line, so either direction may have to scroll. Scrolls the list only:
   // scrollIntoView could also move the page.

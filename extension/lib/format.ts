@@ -46,7 +46,4 @@ export function formatDay(time: number, now: number = Date.now()): string {
   return new Date(time).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' });
 }
 
-/** The first sentence of a text. A move number such as `24. Rxh7+` does not end one. */
-export const firstSentence = (text: string): string => /^.*?(?<!(?:^|\s)\d+)\.(?=\s|$)/.exec(text)?.[0] ?? text;
-
 export const plural = (count: number, one: string, many = `${one}s`): string => `${count} ${count === 1 ? one : many}`;

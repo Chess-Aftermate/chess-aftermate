@@ -11,6 +11,11 @@ async function reviewed(panel: Page): Promise<void> {
   await panel.bringToFront();
 }
 const show = (panel: Page, page: 'Report' | 'Moves') => panel.getByRole('button', { name: page, exact: true }).click();
+/** Opens something from the menu in the header. */
+async function choose(panel: Page, name: string): Promise<void> {
+  await panel.getByRole('button', { name: 'More', exact: true }).click();
+  await panel.locator('#more').getByRole('button', { name }).click();
+}
 const current = (panel: Page) => panel.locator('.move-list [aria-current]');
 const label = (panel: Page) => panel.locator('.board').getAttribute('aria-label');
 const weakMoves = (panel: Page) => panel.locator('.move-list button:has(.inaccuracy, .mistake, .miss, .blunder)');
@@ -154,7 +159,7 @@ test.describe('with both passes', () => {
     expect(await weak.count()).toBeGreaterThan(0);
     for (const move of await weak.all()) {
       await move.click();
-      await expect(panel.locator('.coach .words p').first()).toHaveText(/Better was \S+/);
+      await expect(panel.locator('.coach .better')).toHaveText(/^Better was \S+/);
       await expect(panel.locator('.arrow-better')).toHaveCount(1);
     }
 
@@ -187,7 +192,7 @@ test.describe('with both passes', () => {
     expect(await workers()).toBe(0);
 
     await panel.bringToFront();
-    await panel.getByRole('button', { name: 'Settings' }).click();
+    await choose(panel, 'Settings');
     await panel.getByRole('button', { name: 'Clear saved reviews' }).click();
     await expect(panel.getByText('Cleared')).toBeVisible();
     await tab.bringToFront();
@@ -241,7 +246,7 @@ test.describe('with both passes', () => {
 test('shows the game as a graph, with key moments and the opening', async ({ openPanel }) => {
   const { panel } = await openPanel(GAME_URL);
   await reviewed(panel);
-  await expect(panel.locator('.opening')).toContainText(/^[A-E]\d\d \S+/);
+  await expect(panel.locator('.opening')).toContainText(/[A-E]\d\d \S+/);
   const moments = panel.locator('.moments button');
   expect(await moments.count()).toBeGreaterThanOrEqual(3);
   const name = (await moments.first().locator('b').innerText()).split(' ')[1]!;
@@ -272,7 +277,7 @@ test('settings work at once (FR-8)', async ({ openPanel }) => {
   await show(panel, 'Moves');
   await weakMoves(panel).first().click();
   await expect(panel.locator('.arrow-better')).toHaveCount(1);
-  await panel.getByRole('button', { name: 'Settings' }).click();
+  await choose(panel, 'Settings');
   await panel.getByLabel('Show move arrows').uncheck();
   await expect(panel.locator('.arrow-better')).toHaveCount(0);
   await panel.getByLabel('Show the label on the board').uncheck();
@@ -322,7 +327,7 @@ test('AC-12: every control can be reached with Tab, and shows it', async ({ open
   expect(await missed()).toBe(0);
   await show(panel, 'Moves');
   expect(await missed()).toBe(0);
-  await panel.getByRole('button', { name: 'Settings' }).click();
+  await choose(panel, 'Settings');
   await panel.getByLabel('Review mode').focus();
   for (const name of ['Side at the bottom', 'Theme', 'Board colours']) {
     await panel.keyboard.press('Tab');
@@ -390,7 +395,7 @@ test('FR-6.7: judges moves tried on the board, and finds the way back', async ({
 
   await drag(panel, 'f2', 'f3');
   await expect(panel.locator('.coach h2')).toContainText('1. f3');
-  await expect(panel.locator('.coach .label-icon')).toBeVisible();
+  await expect(panel.locator('.coach h2 .label-icon')).toBeVisible();
   await expect(current(panel)).toHaveCount(0);
   await panel.getByRole('button', { name: 'Best reply' }).click();
   await expect(panel.locator('.line button')).toHaveCount(2);
@@ -435,7 +440,7 @@ test('FR-6.8: shares the review as a picture and as a PGN', async ({ openPanel, 
   const { panel } = await openPanel(GAME_URL);
   await reviewed(panel);
   const before = site.requests.length;
-  await panel.getByRole('button', { name: 'Share or save' }).click();
+  await choose(panel, 'Share or save');
   await panel.getByRole('button', { name: 'Copy PGN' }).click();
   await expect(panel.getByText('PGN copied')).toBeVisible();
   const pgn = await panel.evaluate(() => navigator.clipboard.readText());
@@ -459,21 +464,22 @@ test('FR-6.9: opens the review in a tab of its own, and again from the recent on
   await reviewed(panel);
   const before = fromApi(site.requests).length;
   const opened = context.waitForEvent('page');
-  await panel.getByRole('button', { name: 'Open in a tab' }).click();
+  await choose(panel, 'Open in a tab');
   const page = await opened;
   await page.setViewportSize({ width: 1280, height: 800 });
   await expect(page.getByText('Saved review', { exact: true })).toBeVisible();
   // There is room for the board beside the report.
   await expect(page.locator('.board')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Open in a tab' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'More', exact: true }).click();
+  await expect(page.locator('#more').getByRole('button')).toHaveText(['Review another game', 'Share or save', 'Settings']);
 
   await panel.bringToFront();
-  await panel.getByRole('button', { name: 'Review another game' }).click();
+  await choose(panel, 'Review another game');
   await panel.getByLabel('Paste a PGN').fill('1. f3 e5 2. g4 Qh4# 0-1');
   await panel.getByRole('button', { name: 'Review PGN' }).click();
   await expect(panel.locator('.move-list button')).toHaveCount(4);
   await reviewed(panel);
-  await panel.getByRole('button', { name: 'Review another game' }).click();
+  await choose(panel, 'Review another game');
   await panel.getByRole('button', { name: /player-white vs player-black/ }).click();
   await expect(panel.locator('.move-list button')).toHaveCount(62);
   await expect(panel.getByText('Saved review', { exact: true })).toBeVisible();
@@ -499,12 +505,71 @@ test('AC-3: a game in progress starts no engine and asks nothing more', async ({
   expect(await workers()).toBeGreaterThan(0);
 });
 
+test('FR-6.5, FR-6.11: a type of move and the lesson lead to those moves on the board', async ({ openPanel }) => {
+  const { panel } = await openPanel(GAME_URL);
+  await reviewed(panel);
+  // Under the accuracy, and before everything else.
+  expect(await panel.locator('.report > *').evaluateAll((all) => all.map((each) => each.getAttribute('aria-label') ?? each.getAttribute('aria-labelledby'))).then((names) => names.filter(Boolean))).toEqual([
+    'Accuracy and moves',
+    'improvement',
+    'How the game went',
+    'moments',
+    'phases',
+    'More to do',
+  ]);
+  const count = panel.locator('.counts tr.mistake td').first().getByRole('button');
+  const mistakes = Number(await count.textContent());
+  expect(mistakes).toBeGreaterThan(1);
+  await count.click();
+  const chips = panel.locator('.tour li button');
+  await expect(panel.locator('.tour h2')).toHaveText('White’s mistakes');
+  await expect(chips).toHaveCount(mistakes);
+  await expect(chips.first()).toHaveAttribute('aria-current', 'true');
+  await expect(panel.locator('.coach h2')).toContainText('Mistake');
+  await expect(panel.locator('.board .badge .mistake')).toBeVisible();
+  // The keys and the flag stop at these moves only.
+  await panel.keyboard.press('ArrowDown');
+  await expect(chips.nth(1)).toHaveAttribute('aria-current', 'true');
+  await panel.keyboard.press('ArrowUp');
+  await panel.getByRole('button', { name: 'Next of these moves' }).click();
+  await expect(chips.nth(1)).toHaveAttribute('aria-current', 'true');
+  await expect(panel.locator('.coach h2')).toContainText('Mistake');
+  await panel.getByRole('button', { name: 'Show all moves' }).click();
+  await expect(panel.locator('.move-list button')).toHaveCount(62);
+  await expect(current(panel)).toHaveCount(1);
+
+  // The name of a type stands for both players.
+  await show(panel, 'Report');
+  await panel.locator('.counts tr.best th button').click();
+  await expect(panel.locator('.tour h2')).toHaveText('Best moves');
+  const both = (await panel.locator('.counts tr.best td').allTextContents()).reduce((sum, each) => sum + Number(each), 0);
+  await expect(chips).toHaveCount(both);
+
+  // Going back to the report ends it, and the lesson has moves of its own.
+  await show(panel, 'Report');
+  const lesson = panel.locator('.improvement');
+  await expect(lesson.locator('h2')).not.toBeEmpty();
+  const whites = await lesson.textContent();
+  await lesson.getByRole('button', { name: 'player-white' }).click();
+  await expect(lesson).not.toHaveText(whites!);
+  await expect(lesson).toContainText('player-black');
+  const move = lesson.locator('.link').first();
+  const name = (await move.textContent())!;
+  await move.click();
+  await expect(panel.locator('.tour h2')).toHaveText('To work on');
+  await expect(panel.locator('.coach h2')).toContainText(name);
+  // Retrying a mistake brings the whole list back.
+  await show(panel, 'Report');
+  await panel.getByRole('button', { name: /^Retry / }).click();
+  await expect(panel.locator('.tour')).toHaveCount(0);
+});
+
 test('AC-4: uses the public API when the callback fails', async ({ openPanel, site, context }) => {
   await context.grantPermissions(['clipboard-read', 'clipboard-write']);
   site.callback = 404;
   const { panel } = await openPanel(GAME_URL);
   await reviewed(panel);
-  await panel.getByRole('button', { name: 'Settings' }).click();
+  await choose(panel, 'Settings');
   await panel.getByRole('button', { name: 'Copy debug info' }).click();
   await expect(panel.getByText('Copied')).toBeVisible();
   const debug = await panel.evaluate(() => navigator.clipboard.readText());
@@ -530,7 +595,7 @@ test('AC-5: when every source fails, a pasted PGN is reviewed', async ({ openPan
   await expect(panel.locator('.move-list button')).toHaveCount(14);
 
   // Another game can be pasted over a finished review.
-  await panel.getByRole('button', { name: 'Review another game' }).click();
+  await choose(panel, 'Review another game');
   await panel.getByLabel('Paste a PGN').fill('1. f3 e5 2. g4 Qh4# 0-1');
   await panel.getByRole('button', { name: 'Review PGN' }).click();
   await expect(panel.locator('.move-list button')).toHaveCount(4);

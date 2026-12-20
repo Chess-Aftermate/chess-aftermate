@@ -1,9 +1,9 @@
 import { Board, other, SIDE_NAME, takenBy, winPercent, type Side } from '@ogr/core';
 import { formatClock, formatResult, formatScore } from '../../../lib/format.ts';
-import { bottom, clockOf, game, isAway, lastPly, ply, positions, score, shown, summary } from '../state/store.ts';
+import { bottom, clockOf, game, isAway, lastPly, ply, positions, score, shown } from '../state/store.ts';
 import { pieceUrl } from './Board.tsx';
 
-/** One player, above or below the board as they sit at it: material taken, accuracy and clock. */
+/** One player, above or below the board as they sit at it: material taken and clock. */
 export function PlayerStrip({ place }: { place: 'top' | 'bottom' }) {
   const side: Side = place === 'bottom' ? bottom.value : other(bottom.value);
   const { white, black } = game.value!;
@@ -11,7 +11,6 @@ export function PlayerStrip({ place }: { place: 'top' | 'bottom' }) {
   const { fen } = shown.value!;
   const taken = takenBy(side, positions.value[0]!.fen, fen);
   const lead = Board.fromFen(fen).balance(side);
-  const accuracy = summary.value?.accuracy[side];
   const clock = clockOf(side);
   return (
     <div class={`player ${place}`}>
@@ -27,11 +26,6 @@ export function PlayerStrip({ place }: { place: 'top' | 'bottom' }) {
         ))}
         {lead > 0 && <span>+{lead}</span>}
       </span>
-      {typeof accuracy === 'number' && (
-        <span class="strip-accuracy" title="Accuracy">
-          {accuracy.toFixed(1)}%
-        </span>
-      )}
       {clock !== null && (
         <span class={`clock ${fen.split(' ')[1] === side ? 'on' : ''}`} title="Time left">
           {formatClock(clock)}

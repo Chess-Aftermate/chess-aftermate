@@ -18,7 +18,7 @@ export interface Card {
   pieceUrl: (kind: string) => string;
   /** The value of one of the panel's colours, such as `--bg`. */
   colour: (name: string) => string;
-  /** Outline and name of each label's sign, on a 16 by 16 grid. */
+  /** Outline and name of each label's sign, on a 24 by 24 grid. */
   signs: Record<MoveLabel, { path: string; isSolid: boolean; name: string }>;
 }
 
@@ -72,16 +72,22 @@ function drawSign(pen: Pen, { signs, colour }: Card, label: MoveLabel, x: number
   const { path, isSolid } = signs[label];
   pen.save();
   pen.translate(x, y);
-  pen.scale(size / 16, size / 16);
-  pen.fillStyle = colour(`--${label}`);
+  pen.scale(size / 24, size / 24);
   pen.beginPath();
-  pen.arc(8, 8, 8, 0, 2 * Math.PI);
+  pen.roundRect(0, 0, 24, 24, 7.5);
+  pen.fillStyle = colour(`--${label}`);
   pen.fill();
-  pen.lineWidth = 1.8;
+  // The same soft light from above as on the signs in the panel.
+  const light = pen.createLinearGradient(0, 0, 0, 24);
+  light.addColorStop(0, '#ffffff33');
+  light.addColorStop(0.45, '#ffffff00');
+  pen.fillStyle = light;
+  pen.fill();
+  pen.lineWidth = isSolid ? 1.4 : 2.4;
   pen.lineCap = pen.lineJoin = 'round';
   pen.strokeStyle = pen.fillStyle = '#fff';
   if (isSolid) pen.fill(new Path2D(path));
-  else pen.stroke(new Path2D(path));
+  pen.stroke(new Path2D(path));
   pen.restore();
 }
 

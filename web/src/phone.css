@@ -11,11 +11,17 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
   .popover { inset-block-start: calc(54px + env(safe-area-inset-top)); }
   .popover button:not(.icon-button, .link, .plain), .settings select { min-height: 40px; }
   .settings label { min-height: 46px; }
-  .layout { --dock: 56px; }
+  .layout { --dock: 52px; }
   .dock button:not(.icon-button) { min-height: 44px !important; }
   .actions button:not(.icon-button, .link, .plain) { min-height: 34px; padding: 0 12px 0 10px; }
   .move-list button { height: 32px; }
   .move-list li { height: 34px; }
+  .count { min-width: 54px; height: 32px; }
+  .counts th button { height: 34px; }
+  .line-button { min-height: 50px; }
+  .improvement .plain { padding-block: 6px; }
+  .tour li button { height: 34px; }
+  .tour .icon-button { width: 32px; height: 32px; }
   .line { gap: 4px; }
   .line button { padding: 5px 8px; }
 }
@@ -25,9 +31,9 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
   .layout {
     --pad: 10px;
     --bar: 8px;
-    --strip: 26px;
+    --strip: 25px;
     --graph: 0px;
-    --coach: 134px;
+    --coach: 144px;
     --others: calc(2 * var(--strip) + var(--coach) + var(--row) + var(--dock) + 2 * var(--space));
     grid-template-rows: var(--strip) auto var(--strip) var(--coach) minmax(var(--row), 1fr) var(--dock);
   }
@@ -39,7 +45,7 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
 /* The smallest phones have no room for the list of moves. The arrows and the report still lead to every one of them. */
 @container (max-width: 539.9px) and (max-height: 560px) {
   .layout { --row: 0px; --coach: 124px; grid-template-rows: var(--strip) auto var(--strip) minmax(0, 1fr) var(--dock); }
-  .move-list { display: none !important; }
+  :is(.move-list, .tour) { display: none !important; }
 }
 
 /* Sideways. */
@@ -57,4 +63,8 @@ body { -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
   }
   .stage > .graph, .move-list { display: none !important; }
   .side { grid-template-rows: var(--coach) var(--dock); }
+  .side:has(> .tour) { grid-template-rows: var(--coach) auto var(--dock); }
+  .tour { flex-direction: row; align-items: center; gap: 10px; }
+  .tour header { order: 1; }
+  .tour ol { flex: 1; flex-wrap: nowrap; padding: 0; overflow: auto hidden; scrollbar-width: none; }
 }

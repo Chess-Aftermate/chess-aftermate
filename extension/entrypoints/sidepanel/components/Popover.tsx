@@ -3,6 +3,7 @@ import type { ComponentChildren } from 'preact';
 import { IconButton } from './Icon.tsx';
 
 export const closePopover = (id: string): void => void document.getElementById(id)?.togglePopover(false);
+export const openPopover = (id: string): void => void document.getElementById(id)?.togglePopover(true);
 
 /**
  * A panel over the page, opened by any button with its id as `popovertarget`. The browser closes it on Escape

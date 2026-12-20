@@ -2,36 +2,41 @@
 :root {
   color-scheme: light dark;
 
-  --bg: light-dark(#f9fafc, #14171d);
-  --surface: light-dark(#edf0f4, #1e2229);
-  --raised: light-dark(#ffffff, #272b34);
-  --line: light-dark(#d5dadf, #353b44);
-  --text: light-dark(#1a2028, #eef0f3);
-  --muted: light-dark(#58606b, #a6adb7);
-  /* For focus, selection and progress only. The main button is ink, so that the labels keep the colour to themselves. */
-  --accent: light-dark(#136b94, #82c8ea);
-  --ink: light-dark(#1a2028, #eef0f3);
-  --on-ink: light-dark(#ffffff, #14171d);
-  --shadow: 0 8px 28px light-dark(#1a202829, #00000080);
+  /* Cards lie on the background. Controls on a card are filled, not outlined. */
+  --bg: light-dark(#f2f4f7, #101216);
+  --card: light-dark(#ffffff, #1c1f26);
+  --fill: light-dark(#e9ecf1, #2a2e37);
+  --fill-strong: light-dark(#dde2e9, #363b46);
+  --line: light-dark(#e3e7ec, #2c313a);
+  --text: light-dark(#1b2029, #eef0f3);
+  --muted: light-dark(#5f6672, #a3aab5);
+  /* One colour for everything that can be pressed. */
+  --accent: light-dark(#1f689d, #81bfeb);
+  --tint: light-dark(#e3edf5, #243442);
+  --tint-strong: light-dark(#d3e3ef, #2d4254);
+  --press: light-dark(#2971a7, #2971a7);
+  --on-press: #ffffff;
+  --shadow: 0 10px 36px light-dark(#1b202926, #00000080);
 
-  /* Labels. Each is at least 3:1 against both themes and against the white sign on it. */
-  --brilliant: #1d9999;
-  --great: #3e6fef;
-  --best: #1f8959;
-  --excellent: #239382;
-  --good: #6d7c8c;
-  --book: #8b6e4d;
-  --inaccuracy: #aa8300;
-  --mistake: #ce7011;
-  --miss: #b230b5;
-  --blunder: #d50b51;
-  --forced: #6f757e;
+  /* Labels: soft, and each at least 3:1 against both themes and the white sign on it. */
+  --brilliant: #149483;
+  --great: #5f83d4;
+  --best: #3f8449;
+  --excellent: #739266;
+  --good: #507793;
+  --book: #8d6955;
+  --inaccuracy: #998528;
+  --mistake: #be7c1c;
+  --miss: #984b9f;
+  --blunder: #ba3e3e;
+  --forced: #7c7f86;
 
   /* The two sides, on the bar, in the graph and as discs. */
   --side-white: light-dark(#ffffff, #e4e6e9);
-  --side-black: light-dark(#434c58, #3b424d);
+  --side-black: light-dark(#4b5563, #3b424d);
 
-  --pad: 12px;
+  --pad: 14px;
+  --round: 16px;
   --ease: cubic-bezier(0.23, 1, 0.32, 1);
 }
 
@@ -49,3 +54,9 @@
 .miss { --label: var(--miss); }
 .blunder { --label: var(--blunder); }
 .forced { --label: var(--forced); }
+
+.tile.blue { --label: #4a7fb5; }
+.tile.green { --label: #4b9470; }
+.tile.violet { --label: #7d70b3; }
+.tile.amber { --label: #b87e33; }
+.tile.grey { --label: #7c8088; }

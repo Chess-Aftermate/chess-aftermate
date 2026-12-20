@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstSentence, formatClock, formatDay, formatResult, formatScore, formatSpent, formatTimeControl, plural } from '../lib/format.ts';
+import { formatClock, formatDay, formatResult, formatScore, formatSpent, formatTimeControl, plural } from '../lib/format.ts';
 
 describe('format', () => {
   it('writes times the way chess sites do', () => {
@@ -23,13 +23,6 @@ describe('format', () => {
     expect(formatDay(before(1), now)).toBe('Yesterday');
     expect(formatDay(before(6, 20), now)).toBe('6 days ago');
     expect(formatDay(before(8), now)).toBe('11 Dec 2026');
-  });
-
-  it('cuts a text after its first sentence, and not after a move number', () => {
-    expect(firstSentence('Allows Re8, attacking the pawn on e4. The game was level.')).toBe('Allows Re8, attacking the pawn on e4.');
-    expect(firstSentence('After 24. Rxh7+ the king is lost. Better was Qh2+.')).toBe('After 24. Rxh7+ the king is lost.');
-    expect(firstSentence('The only legal move.')).toBe('The only legal move.');
-    expect(firstSentence('')).toBe('');
   });
 
   it('gets plurals right', () => {

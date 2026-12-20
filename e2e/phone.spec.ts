@@ -36,6 +36,8 @@ async function phone(browser: Browser, address = ADDRESS): Promise<{ context: Br
 
 /** Reads a code the way a camera does: from its picture. */
 async function scan(panel: Page, reader: Page): Promise<string | undefined> {
+  // Not while it is still opening: for a moment its squares are uneven.
+  await panel.evaluate(() => Promise.all(document.getAnimations().map((each) => each.finished)));
   const picture = await panel.locator('.phone .code').screenshot();
   await reader.addScriptTag({ path: createRequire(import.meta.url).resolve('jsqr') });
   return reader.evaluate(async (data) => {
@@ -75,13 +77,16 @@ test('AC-16: a review goes on on the phone after scanning its code (FR-6.10)', a
   const button = panel.locator('.report').getByRole('button', { name: 'Continue on phone' });
   test.skip(!(await button.count()), 'This build names no page: build it with WXT_PHONE_PAGE=https://phone.example/review/');
 
-  const report = await readReport(panel);
   await panel.getByRole('button', { name: 'Moves', exact: true }).click();
   const moves = await readMoves(panel);
   await panel.getByRole('button', { name: 'Previous move' }).click();
   await panel.getByRole('button', { name: 'Flip board' }).click();
   const last = await panel.locator('.coach').textContent();
   const top = await panel.locator('.player.top .name').textContent();
+  // What there is to work on is about the player at the bottom, so the report is read after turning the board.
+  await panel.getByRole('button', { name: 'Report', exact: true }).click();
+  const report = await readReport(panel);
+  await panel.getByRole('button', { name: 'Moves', exact: true }).click();
 
   const browser = await chromium.launch();
   const reader = await browser.newPage();
@@ -135,6 +140,9 @@ for (const type of [chromium, webkit]) {
     await expect(coach).toContainText('1. Nf3');
 
     await page.getByRole('button', { name: 'Report' }).tap();
+    await page.getByRole('button', { name: /^White: \d+ best moves/ }).tap();
+    await expect(page.locator('.coach h2')).toContainText('Best');
+    await page.getByRole('button', { name: 'Report' }).tap();
     await page.getByRole('button', { name: /^Retry \d mistakes/ }).tap();
     await expect(coach).toContainText('Find a better move');
     // White's first mistake was 20. Qe2. Any other queen move has to be judged by the engine.
@@ -158,7 +166,7 @@ test('FR-6.10: the phone keeps the place, and says when a link is damaged', asyn
   const { page, errors } = await phone(browser);
   await page.goto(linkAt(0));
   await expect(page.locator('.report')).toBeVisible();
-  await page.getByRole('button', { name: 'Moves' }).tap();
+  await page.getByRole('button', { name: 'Moves', exact: true }).tap();
   for (let i = 0; i < 4; i++) await page.getByRole('button', { name: 'Next move' }).tap();
   await expect(page.locator('.coach')).toContainText('2... Nc6');
   await page.reload();

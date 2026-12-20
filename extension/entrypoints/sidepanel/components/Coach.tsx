@@ -74,6 +74,21 @@ function Card({ name, move, title, aside, hasScore = true, actions, children }: 
   );
 }
 
+/** What the move did, and on a line of its own what would have been better. */
+function Reason({ text, better }: { text: string; better: string | null | undefined }) {
+  return (
+    <>
+      <p>{text}</p>
+      {better && (
+        <p class="better">
+          <LabelIcon label="best" />
+          {better}
+        </p>
+      )}
+    </>
+  );
+}
+
 const percent = (value: number): string => `${Math.round(value)}%`;
 const NO_ENGINE = 'The engine could not be loaded. Check your connection, then try the move again.';
 /** A phone has buttons to point at instead of keys. */
@@ -121,9 +136,7 @@ function MoveCard() {
       }
     >
       {text ? (
-        <p>
-          {text} {better}
-        </p>
+        <Reason text={text} better={better} />
       ) : (
         <p class="waiting">Analysing this move…</p>
       )}
@@ -230,9 +243,7 @@ function TriedCard() {
       }
     >
       {text ? (
-        <p>
-          {text} {better}
-        </p>
+        <Reason text={text} better={better} />
       ) : (
         <p class="waiting">{shown.value!.terminalScore ? 'The game would end here.' : searchFailed.value ? NO_ENGINE : 'Looking at your move…'}</p>
       )}

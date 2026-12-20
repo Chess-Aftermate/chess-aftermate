@@ -312,7 +312,7 @@ function Arrows({ arrows, isFlipped }: { arrows: readonly Arrow[]; isFlipped: bo
 
 /** The label on the corner of the square that the piece moved to, kept inside the board. */
 function Badge({ square, label }: { square: number; label: Parameters<typeof LabelIcon>[0]['label'] }) {
-  const style = { left: `${Math.min(97, (column(square) + 1) * 12.5 - 1)}%`, top: `${Math.max(3, row(square) * 12.5 + 1)}%` };
+  const style = { left: `${Math.min(95.6, (column(square) + 1) * 12.5 - 1)}%`, top: `${Math.max(4.4, row(square) * 12.5 + 1)}%` };
   return (
     <span class="badge" style={style} key={square}>
       <LabelIcon label={label} />

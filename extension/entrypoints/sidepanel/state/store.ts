@@ -1,12 +1,14 @@
 import type { GameRef, ResolveProblem } from '@ogr/adapters';
 import {
   explainReview,
+  findLesson,
   formatMove,
   isCritical,
   NO_BOOK,
   positionsFromUci,
   REVIEW_CONFIG,
   reviewMove,
+  timeSpent as timeSpentIn,
   type AnalysedPosition,
   type BookResult,
   type EngineLine,
@@ -14,6 +16,7 @@ import {
   type GamePosition,
   type GameRecord,
   type GameReview,
+  type Lesson,
   type MoveLabel,
   type MoveReview,
   type PgnProblem,
@@ -142,6 +145,11 @@ export function explanationOf(target: number): Explanation | null {
   explained.set(move, { book: book.value, before, after, explanation });
   return explanation;
 }
+/** What the player at the bottom can learn from the game. Only once the review is final. */
+export const lesson = computed((): Lesson | null => {
+  if (isRunning.value || !summary.value || !game.value) return null;
+  return findLesson({ game: game.value, moves: moves.value.slice(1) as MoveReview[], side: bottom.value, book: book.value, explain: explanationOf });
+});
 export const explanation = computed((): Explanation | null => {
   if (!isAway.value) return explanationOf(ply.value);
   return currentMove.value && explainReview(analysed.value, currentMove.value, NO_BOOK);
@@ -222,11 +230,40 @@ export function step(by: number, isByHand = true): void {
   });
 }
 
-/** Goes to the next move that stands out, in either direction. */
+/** Some moves of the game to go through one by one: all with the same label, or those behind the lesson (FR-6.5, FR-6.11). */
+export type Tour = { label: MoveLabel; /** Null for both. */ side: Side | null } | { plies: readonly number[] };
+/** Takes the place of the list of moves while it is on. */
+export const tour = signal<Tour | null>(null);
+
+/** The moves to stop at on the way through the game: those of the tour, or else all that stand out. */
+export const stops = computed((): readonly number[] => {
+  const on = tour.value;
+  if (on && 'plies' in on) return on.plies;
+  const isStop = ({ label, side }: MoveReview): boolean => (on ? label === on.label && (!on.side || side === on.side) : NOTABLE.includes(label));
+  return moves.value.flatMap((move) => (move && isStop(move) ? [move.ply] : []));
+});
+
+/** Starts going through some moves, at the first or at one of them. */
+export function startTour(next: Tour, at?: number): void {
+  batch(() => {
+    tour.value = next;
+    const target = at ?? stops.value[0];
+    if (target !== undefined) goTo(target);
+  });
+}
+
+/** Back to the overview. Whatever was being gone through has been left. */
+export function showReport(): void {
+  batch(() => {
+    tour.value = null;
+    tab.value = 'report';
+  });
+}
+
+/** Goes to the next stop, in either direction. */
 export function nextMoment(direction: 1 | -1): void {
   const from = branch.value?.home ?? ply.value;
-  const plies = moves.value.flatMap((move) => (move && NOTABLE.includes(move.label) ? [move.ply] : []));
-  const target = direction > 0 ? plies.find((each) => each > from) : plies.findLast((each) => each < from);
+  const target = direction > 0 ? stops.value.find((each) => each > from) : stops.value.findLast((each) => each < from);
   if (target !== undefined) goTo(target);
 }
 
@@ -290,14 +327,7 @@ export function clockOf(side: Side): number | null {
 }
 
 /** Seconds a move of the game took, or null when it cannot be known. */
-export function timeSpent(target: number): number | null {
-  const { clocks, timeControl } = game.value ?? {};
-  const [, base, increment = '0'] = /^(\d+)(?:\+(\d+))?$/.exec(timeControl ?? '') ?? [];
-  const after = clocks?.[target - 1];
-  if (!base || after === undefined) return null;
-  const before = target > 2 ? clocks?.[target - 3] : Number(base);
-  return before === undefined ? null : Math.max(0, before + Number(increment) - after);
-}
+export const timeSpent = (target: number): number | null => (game.value ? timeSpentIn(game.value, target) : null);
 
 /** Facts for bug reports (FR-9.2). Never holds player names or addresses. */
 export const debug: Record<string, unknown> = {};
@@ -357,5 +387,5 @@ export function clearGame(): void {
   practice.value = null;
   tried.value = new Map();
   ply.value = 0;
-  tab.value = 'report';
+  showReport();
 }

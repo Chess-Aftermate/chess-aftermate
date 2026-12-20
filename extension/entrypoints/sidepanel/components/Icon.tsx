@@ -1,32 +1,38 @@
 import type { ComponentChildren, JSX } from 'preact';
 
-/** Original artwork for the controls: thin strokes on a 20 by 20 grid. */
+/** Original artwork for the controls: even, rounded strokes on a 24 by 24 grid. */
 const PATHS = {
-  first: 'M14 5l-5 5 5 5M5.5 5v10',
-  previous: 'M12 5l-5 5 5 5',
-  next: 'M8 5l5 5-5 5',
-  last: 'M6 5l5 5-5 5M14.5 5v10',
-  flip: 'M7 4v12M7 4L4.5 6.5M7 4l2.5 2.5M13 16V4M13 16l-2.5-2.5M13 16l2.5-2.5',
-  moment: 'M4 16V4.5M4 5h9.5l-2.2 3.2 2.2 3.3H4',
-  settings: 'M4 6h7M15 6h1M4 14h1M9 14h7M13 4.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6zM7 12.2a1.8 1.8 0 1 0 0 3.6 1.8 1.8 0 0 0 0-3.6z',
-  phone: 'M7 3h6a1.5 1.5 0 0 1 1.5 1.5v11A1.5 1.5 0 0 1 13 17H7a1.5 1.5 0 0 1-1.5-1.5v-11A1.5 1.5 0 0 1 7 3zM9 14.5h2',
-  share: 'M10 12V3.5M7 6l3-3 3 3M5 9.5v6.5h10V9.5',
-  expand: 'M11.5 4H16v4.5M16 4l-6 6M8 5H4v11h11v-4',
-  add: 'M10 4.5v11M4.5 10h11',
-  close: 'M5.5 5.5l9 9M14.5 5.5l-9 9',
-  copy: 'M7.5 7.5h8v8h-8zM12.5 7.5v-3h-8v8h3',
-  download: 'M10 3.5V12M6.5 9l3.5 3.5L13.5 9M4.5 16h11',
-  retry: 'M4.5 4.5v4h4M4.9 8.5A5.7 5.7 0 1 1 4.6 12',
-  hint: 'M7.5 14.5h5M8.5 17h3M7 12.2C5.6 11.2 5 9.8 5 8.3a5 5 0 0 1 10 0c0 1.5-.6 2.9-2 3.9v2.3H7z',
-  play: 'M7 4.5l8.5 5.5L7 15.5z',
-  pause: 'M7 5v10M13 5v10',
-  check: 'M4.5 10.5l3.8 3.8L15.5 6',
+  first: 'M17 6.5L11.5 12l5.5 5.5M7 6.5v11',
+  previous: 'M14.5 6L8.5 12l6 6',
+  next: 'M9.5 6l6 6-6 6',
+  last: 'M7 6.5l5.5 5.5L7 17.5M17 6.5v11',
+  flip: 'M8 19V5.2M4.4 8.8L8 5.2l3.6 3.6M16 5v13.8M12.4 15.2l3.6 3.6 3.6-3.6',
+  moment: 'M6 20.5V4.8c4-2 7 1.8 12.2 0v8.8c-5.2 1.8-8.2-2-12.2 0',
+  settings: 'M4 7.5h7.4M17.6 7.5H20M4 16.5h2.4M12.6 16.5H20M14.5 4.6a2.9 2.9 0 1 0 0 5.8 2.9 2.9 0 0 0 0-5.8zM9.5 13.6a2.9 2.9 0 1 0 0 5.8 2.9 2.9 0 0 0 0-5.8z',
+  phone: 'M9.4 2.8h5.2a2.6 2.6 0 0 1 2.6 2.6v13.2a2.6 2.6 0 0 1-2.6 2.6H9.4a2.6 2.6 0 0 1-2.6-2.6V5.4a2.6 2.6 0 0 1 2.6-2.6zM10.8 18.2h2.4',
+  share: 'M12 14.6V4M8.2 7.6L12 3.8l3.8 3.8M4.8 13v4.4a2.8 2.8 0 0 0 2.8 2.8h8.8a2.8 2.8 0 0 0 2.8-2.8V13',
+  download: 'M12 3.8v10.6M8.2 10.8l3.8 3.8 3.8-3.8M4.8 13v4.4a2.8 2.8 0 0 0 2.8 2.8h8.8a2.8 2.8 0 0 0 2.8-2.8V13',
+  more: 'M5.6 12h.01M12 12h.01M18.4 12h.01',
+  expand: 'M14.2 4.6h5.2v5.2M19.2 4.8l-5.8 5.8M9.8 19.4H4.6v-5.2M4.8 19.2l5.8-5.8',
+  add: 'M12 5.2v13.6M5.2 12h13.6',
+  close: 'M7.2 7.2l9.6 9.6M16.8 7.2l-9.6 9.6',
+  copy: 'M10.4 8.6h6.8a2.2 2.2 0 0 1 2.2 2.2v6.8a2.2 2.2 0 0 1-2.2 2.2h-6.8a2.2 2.2 0 0 1-2.2-2.2v-6.8a2.2 2.2 0 0 1 2.2-2.2zM15.6 5.4a2.2 2.2 0 0 0-1.9-1.2H6.8a2.2 2.2 0 0 0-2.2 2.2v6.8c0 .8.4 1.5 1.1 1.9',
+  retry: 'M18.8 12.4a6.9 6.9 0 1 1-2-5.2l2 2M18.9 4.8v4.4h-4.4',
+  hint: 'M9 14.8c-1.6-1.1-2.6-2.9-2.6-5a5.6 5.6 0 0 1 11.2 0c0 2.1-1 3.9-2.6 5v1.8H9zM10 20h4',
+  play: 'M8.6 6.4v11.2l9-5.6z',
+  pause: 'M9 7v10M15 7v10',
+  check: 'M5.8 12.6l4.1 4.1 8.3-9',
+  deeper: 'M10.8 4.6a6.2 6.2 0 1 0 0 12.4 6.2 6.2 0 0 0 0-12.4zM15.4 15.4l4.4 4.4M10.8 8.4v4.8M8.4 10.8h4.8',
+  rise: 'M4.4 16.6l5-5 3.6 3.6 6.4-7M14.6 8h5v5',
+  swap: 'M5 8.8h12.4M14 5.2l3.6 3.6L14 12.4M19 15.2H6.6M10 11.6l-3.6 3.6 3.6 3.6',
 } as const;
 export type IconName = keyof typeof PATHS;
+/** Filled as well as drawn in outline, which rounds their corners. */
+const SOLID: readonly IconName[] = ['play'];
 
 export function Icon({ name }: { name: IconName }) {
   return (
-    <svg class="icon" viewBox="0 0 20 20" aria-hidden="true">
+    <svg class={`icon ${name} ${SOLID.includes(name) ? 'solid' : ''}`} viewBox="0 0 24 24" aria-hidden="true">
       <path d={PATHS[name]} />
     </svg>
   );
@@ -49,5 +55,20 @@ export function TextButton({ icon, children, ...rest }: { icon?: IconName; child
       {icon && <Icon name={icon} />}
       {children}
     </button>
+  );
+}
+
+/** One line of a list of things to do, with its icon on a coloured tile. */
+export function Row({ icon, tone, children, ...rest }: { icon: IconName; tone: 'blue' | 'green' | 'violet' | 'amber' | 'grey'; children: ComponentChildren } & ButtonProps) {
+  return (
+    <li>
+      <button type="button" class="line-button" {...rest}>
+        <span class={`tile ${tone}`}>
+          <Icon name={icon} />
+        </span>
+        {children}
+        <Icon name="next" />
+      </button>
+    </li>
   );
 }

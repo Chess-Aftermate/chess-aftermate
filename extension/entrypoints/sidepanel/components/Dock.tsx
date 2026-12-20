@@ -1,5 +1,5 @@
 import { finish, mistakes, nextMistake, practise, showAnswer, showHint } from '../state/practice.ts';
-import { bottom, currentMove, end, goTo, leaveBranch, mayBePlaying, moves, NOTABLE, nextMoment, ply, practice, step, summary, tab, type Practice } from '../state/store.ts';
+import { bottom, currentMove, end, goTo, leaveBranch, mayBePlaying, nextMoment, ply, practice, showReport, step, stops, summary, tab, tour, type Practice } from '../state/store.ts';
 import { IconButton, TextButton } from './Icon.tsx';
 import { LABEL_NAMES } from './LabelIcon.tsx';
 
@@ -17,7 +17,7 @@ function ReportControls() {
   return (
     <>
       <TextButton class="primary" icon="play" onClick={() => goTo(0)}>
-        Step through the game
+        Step through
       </TextButton>
       {summary.value && count > 0 && !mayBePlaying.value && (
         <TextButton icon="retry" onClick={() => practise(mistakes.value[0]!)}>
@@ -33,7 +33,7 @@ const flip = (): void => void (bottom.value = bottom.value === 'w' ? 'b' : 'w');
 function Stepper() {
   const at = ply.value;
   const move = currentMove.value;
-  const hasMoment = moves.value.some((each) => each && each.ply > at && NOTABLE.includes(each.label));
+  const hasMoment = stops.value.some((each) => each > at);
   return (
     <>
       <IconButton icon="flip" name="Flip board" onClick={flip} />
@@ -41,7 +41,7 @@ function Stepper() {
       <IconButton class="icon-button wide" icon="previous" name="Previous move" disabled={at === 0} onClick={() => step(-1)} />
       <IconButton class="icon-button wide" icon="next" name="Next move" disabled={at === end.value} onClick={() => step(1)} />
       <IconButton icon="last" name="Last position" disabled={at === end.value} onClick={() => step(end.value - at)} />
-      <IconButton icon="moment" name="Next key moment" disabled={!hasMoment} onClick={() => nextMoment(1)} />
+      <IconButton icon="moment" name={tour.value ? 'Next of these moves' : 'Next key moment'} disabled={!hasMoment} onClick={() => nextMoment(1)} />
       <span class="visually-hidden" role="status">
         {move ? `${move.san}, ${LABEL_NAMES[move.label]}` : ''}
       </span>
@@ -59,7 +59,7 @@ function PracticeControls({ trial: { state, hint, ply: target } }: { trial: Prac
   };
   const toReport = (): void => {
     leave();
-    tab.value = 'report';
+    showReport();
   };
   if (state === 'finished') {
     return (

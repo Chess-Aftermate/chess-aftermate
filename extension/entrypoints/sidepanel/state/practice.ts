@@ -1,6 +1,6 @@
 import type { MoveLabel } from '@ogr/core';
 import { batch, computed, effect, signal, untracked } from '@preact/signals';
-import { bottom, branch, currentMove, leaveWith, mayBePlaying, moves, ply, practice, tab, tryMove, type Practice } from './store.ts';
+import { bottom, branch, currentMove, leaveWith, mayBePlaying, moves, ply, practice, tab, tour, tryMove, type Practice } from './store.ts';
 
 /** Moves worth playing again (FR-6.6). */
 export const REPLAYED: readonly MoveLabel[] = ['mistake', 'miss', 'blunder'];
@@ -31,6 +31,7 @@ export function practise(target: number): void {
     if (!practice.value || practice.value.state === 'finished') solved.value = new Set();
     practice.value = { ply: target, misses: 0, state: 'asking', hint: false };
     branch.value = null;
+    tour.value = null;
     ply.value = target - 1;
     tab.value = 'moves';
   });

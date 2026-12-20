@@ -1,5 +1,5 @@
 import type { ComponentChildren } from 'preact';
-import { isRunning, progress, screen, tab, type Tab } from '../state/store.ts';
+import { isRunning, progress, screen, showReport, tab, type Tab } from '../state/store.ts';
 
 /** The first pass takes about this share of the time. */
 const PASS_1_SHARE = 0.35;
@@ -22,7 +22,7 @@ export function Bar({ children }: { children: ComponentChildren }) {
 
 function Page({ id, children }: { id: Tab; children: string }) {
   return (
-    <button type="button" aria-current={tab.value === id ? 'page' : undefined} onClick={() => (tab.value = id)}>
+    <button type="button" aria-current={tab.value === id ? 'page' : undefined} onClick={() => (id === 'report' ? showReport() : (tab.value = id))}>
       {children}
     </button>
   );
