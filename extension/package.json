@@ -10,7 +10,6 @@
     "@ogr/engine": "workspace:*",
     "@preact/signals": "2.12.0",
     "chess.js": "1.4.0",
-    "cm-chessboard": "8.15.8",
     "idb": "8.0.4",
     "preact": "11.3.0"
   }

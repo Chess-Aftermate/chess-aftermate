@@ -1,5 +1,4 @@
-import { Chessboard } from 'cm-chessboard/src/Chessboard.js';
-import { Markers } from 'cm-chessboard/src/extensions/markers/Markers.js';
+import { placePieces, squareOf, type Placed } from '../../extension/lib/pieces.ts';
 import { positionsFromUci } from '../../packages/core/src/positions.ts';
 import { MARKS, type Mark } from './compare.ts';
 import games from './games.json';
@@ -8,12 +7,6 @@ type Marks = Record<string, { done: boolean; plies: Record<string, Mark> }>;
 
 const $ = <T extends HTMLElement>(id: string): T => document.getElementById(id) as T;
 const marks = (await (await fetch('/marks')).json()) as Marks;
-const board = new Chessboard($('board'), {
-  assetsUrl: '/',
-  style: { animationDuration: 120 },
-  extensions: [{ class: Markers, props: { autoMarkers: null } }],
-});
-
 let index = Math.max(0, games.findIndex(({ id }) => !marks[id]?.done));
 let positions = positionsFromUci([]);
 let ply = 0;
@@ -35,6 +28,31 @@ function button(text: string, act: () => void): HTMLButtonElement {
     made.blur(); // so the keyboard goes back to stepping
   };
   return made;
+}
+
+let pieces: Placed[] = [];
+const images = new Map<number, HTMLImageElement>();
+const placeAt = (square: number): string => `translate(${(square % 8) * 100}%, ${Math.floor(square / 8) * 100}%)`;
+
+function drawBoard(fen: string, marked: string[]): void {
+  $('board').querySelectorAll('i').forEach((mark) => mark.remove());
+  for (const name of marked) {
+    const mark = document.createElement('i');
+    mark.style.transform = placeAt(squareOf(name));
+    $('board').prepend(mark);
+  }
+  pieces = placePieces(pieces, fen).filter(({ gone }) => !gone);
+  for (const { id, kind, square } of pieces) {
+    const image = images.get(id) ?? Object.assign(new Image(), { src: `/pieces/staunton/${kind}.svg`, alt: '' });
+    image.style.transform = placeAt(square);
+    if (!images.has(id)) $('board').append(image);
+    images.set(id, image);
+  }
+  for (const [id, image] of images) {
+    if (pieces.some((piece) => piece.id === id)) continue;
+    image.remove();
+    images.delete(id);
+  }
 }
 
 function draw(): void {
@@ -66,9 +84,7 @@ function draw(): void {
   );
   $<HTMLInputElement>('done').checked = current().done;
   const move = positions[ply]!.move;
-  void board.setPosition(positions[ply]!.fen, true);
-  board.removeMarkers();
-  for (const square of move ? [move.from, move.to] : []) board.addMarker({ class: 'marker-square', slice: 'markerSquare' }, square);
+  drawBoard(positions[ply]!.fen, move ? [move.from, move.to] : []);
 }
 
 function go(target: number): void {

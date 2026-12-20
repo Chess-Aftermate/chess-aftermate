@@ -1,7 +1,8 @@
 import { Chess } from 'chess.js';
 import { hashText } from './hash.ts';
+import { formatMove } from './notation.ts';
 import { isFinalResult } from './result.ts';
-import type { GameRecord, Player } from './types.ts';
+import type { GameRecord, GameReview, MoveLabel, Player, Score } from './types.ts';
 
 export type PgnProblem = 'invalid' | 'unfinished' | 'variant';
 
@@ -61,4 +62,58 @@ export function parsePgn(text: string): GameRecord {
     ...(clocks.every((c) => c !== null) ? { clocks } : {}),
     source: 'manual',
   };
+}
+
+/** The annotation signs every chess program knows. Labels without one are left to the comment. */
+const SIGNS: Partial<Record<MoveLabel, string>> = { brilliant: '$3', great: '$1', inaccuracy: '$6', mistake: '$2', miss: '$2', blunder: '$4' };
+const LINE_WIDTH = 100;
+
+const clockText = (seconds: number): string => {
+  const two = (n: number): string => String(n).padStart(2, '0');
+  return `${Math.floor(seconds / 3600)}:${two(Math.floor(seconds / 60) % 60)}:${two(Math.floor(seconds) % 60)}`;
+};
+const evalText = (score: Score): string => ('mate' in score ? `#${score.mate}` : (score.cp / 100).toFixed(2));
+
+/**
+ * The game as a PGN with evaluations, clocks and comments, for any other chess program.
+ * @param commentOn the comment on the move that led to a ply
+ */
+export function writePgn({ game, moves, scores, book }: GameReview, commentOn: (ply: number) => string | null): string {
+  const tags: Record<string, string | number | undefined> = {
+    Event: 'Reviewed game',
+    Site: game.site === 'pgn' ? '?' : game.site,
+    GameId: game.site === 'pgn' ? undefined : game.gameId,
+    White: game.white.name,
+    Black: game.black.name,
+    Result: game.result,
+    WhiteElo: game.white.rating,
+    BlackElo: game.black.rating,
+    TimeControl: game.timeControl,
+    ECO: book.opening?.eco,
+    Opening: book.opening?.name,
+    SetUp: game.startFen && '1',
+    FEN: game.startFen,
+    Annotator: 'Open Game Review',
+  };
+  const header = Object.entries(tags).flatMap(([name, value]) =>
+    value === undefined ? [] : [`[${name} "${String(value).replace(/["\\]/g, "'")}"]`],
+  );
+  const words = moves.flatMap(({ ply, san, label }) => {
+    const clock = game.clocks?.[ply - 1];
+    const score = scores[ply];
+    const notes = [score && `[%eval ${evalText(score)}]`, clock !== undefined && `[%clk ${clockText(clock)}]`, commentOn(ply)];
+    const comment = notes.filter(Boolean).join(' ');
+    return [
+      ...formatMove(ply, san).split(' '),
+      ...(SIGNS[label] ? [SIGNS[label]] : []),
+      ...(comment ? `{ ${comment.replace(/[{}]/g, '')} }`.split(' ') : []),
+    ];
+  });
+  const lines: string[] = [''];
+  for (const word of [...words, game.result]) {
+    const line = lines.at(-1)!;
+    if (line && line.length + word.length >= LINE_WIDTH) lines.push(word);
+    else lines[lines.length - 1] = line ? `${line} ${word}` : word;
+  }
+  return `${header.join('\n')}\n\n${lines.join('\n')}\n`;
 }

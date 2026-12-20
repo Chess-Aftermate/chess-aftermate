@@ -3,14 +3,15 @@
   <head>
     <meta charset="utf-8" />
     <title>Mark reference games</title>
-    <link rel="stylesheet" href="/chessboard.css" />
-    <link rel="stylesheet" href="/extensions/markers/markers.css" />
     <style>
       body { margin: 0 auto; max-width: 960px; padding: 16px; font: 15px/1.5 system-ui, sans-serif; color: #1c1e22; }
       h1 { font-size: 18px; }
       main { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 20px; }
       nav, .marks { display: flex; flex-wrap: wrap; gap: 6px; margin: 0 0 10px; }
-      #board { max-width: 560px; }
+      #board { position: relative; max-width: 560px; aspect-ratio: 1; overflow: hidden; border-radius: 4px; background: repeating-conic-gradient(#8ea3ad 0 25%, #e9e5da 0 50%) 0 0 / 25% 25%; }
+      #board > * { position: absolute; top: 0; left: 0; width: 12.5%; height: 12.5%; }
+      #board > i { background: #e3b34080; }
+      #board > img { transition: transform 0.15s; }
       button { font: inherit; padding: 4px 10px; border: 1px solid #c3c8d0; border-radius: 6px; background: #f2f3f5; cursor: pointer; }
       button[aria-pressed='true'] { background: #1f5f8b; border-color: #1f5f8b; color: #fff; }
       .moves { height: 440px; overflow-y: auto; margin: 0; padding: 4px; border: 1px solid #d5d8de; border-radius: 8px; display: grid; grid-template-columns: 1fr 1fr; align-content: start; gap: 2px; }

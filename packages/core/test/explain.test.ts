@@ -101,6 +101,18 @@ describe('explainMove, on weak moves', () => {
       { fen: '4k3/8/8/3p4/8/8/8/3RK3 w - - 0 1', played: 'e1e2', best: ['d1d5'], reply: ['e8e7'] },
     ],
     [
+      'misses-material',
+      `Misses a chance to make a new queen. ${WORSE('White')}`,
+      'Better was a8=Q+, making a new queen.',
+      { fen: '4k3/P7/8/8/8/8/8/4K3 w - - 0 1', played: 'e1e2', best: ['a7a8q'], reply: ['e8d7'] },
+    ],
+    [
+      'loses-material',
+      `Allows a1=Q+, which makes a new queen. ${WORSE('White')}`,
+      'Better was Ra5+, winning a pawn.',
+      { fen: 'R7/8/8/7k/8/8/p6P/6K1 w - - 0 1', played: 'a8b8', best: ['a8a5', 'h5g6', 'a5a2'], reply: ['a2a1q', 'g1g2'] },
+    ],
+    [
       'bad-trade',
       `The trade leads to a lost ending. ${WORSE('White')}`,
       'Better was Rc1, attacking the pawn on c7.',

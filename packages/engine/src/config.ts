@@ -27,6 +27,12 @@ const NPS_STEP = 50_000;
 export const PASS_1 = { seconds: 0.15, minNodes: 50_000, maxNodes: 300_000, multipv: 2 } as const;
 export const PASS_2 = { seconds: 0.7, minNodes: 250_000, maxNodes: 1_500_000, multipv: 2 } as const;
 
+/**
+ * Moves tried by hand are searched in growing steps: an answer in a fraction of a second, which then gets better.
+ * From `sureNodes` on, a label is as reliable as one of the review.
+ */
+export const EXPLORE = { steps: [40_000, 300_000, 1_500_000], sureNodes: 300_000, multipv: 2 } as const;
+
 /** FR-3.4: limits that keep Pass 2 within its time budget, whatever the game looks like. */
 export const PASS_2_LIMITS = { rounds: 2, maxPositions: 40 } as const;
 

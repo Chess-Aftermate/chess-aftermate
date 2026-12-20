@@ -48,3 +48,83 @@ In the real side panel, three games in a row, 52 to 80 plies:
 | All labels shown | 2.1 to 4.3 s | 2.2 to 4.5 s |
 | Final labels | 17.6 to 23.0 s | **10.0 to 12.5 s** |
 | Peak memory | 377 to 410 MB | 400 to 411 MB |
+
+## 4. A new panel
+
+The old panel was one long column: summary, board, graph, text, moves. The board and the text about a move were rarely on screen together, and the board moved whenever something above it changed.
+
+- **Two pages, one bar of controls.** Report says what happened. Moves is for going through it. The controls stay at the same place.
+- **Nothing moves while stepping.** Every part of the Moves page has a fixed place, and the text about a move always takes the same height.
+- **It fits from 320 px wide to a full window.** Short panels put the moves in one line and then leave out the graph. From 700 px wide, the board stays beside the report or the moves.
+- **The game in one or two sentences** at the top of the report, with the decisive move as a link.
+- **Light and dark**, three board colours, three sets of pieces.
+
+### Colours
+
+Only the labels use strong colours. The main button is ink, and blue marks focus, the current move in the graph and progress. Contrast, where WCAG 2.2 AA asks for 4.5 for text and 3 for signs:
+
+| | Light | Dark |
+| --- | --- | --- |
+| Text on the page, on a card, on a raised part | 15.7, 14.3, 16.4 | 15.7, 14.0, 12.4 |
+| Quiet text on the same | 6.1, 5.6, 6.4 | 7.9, 7.1, 6.3 |
+| Focus and progress | 5.7, 5.2, 5.9 | 9.7, 8.7, 7.7 |
+| Text on the main button | 16.4 | 15.7 |
+
+| Label | Colour | Light page, card | Dark page, card | White sign on it |
+| --- | --- | --- | --- | --- |
+| Brilliant | `#1d9999` | 3.3, 3.0 | 5.2, 4.6 | 3.5 |
+| Great | `#3e6fef` | 4.3, 3.9 | 4.0, 3.6 | 4.4 |
+| Best | `#1f8959` | 4.2, 3.8 | 4.1, 3.6 | 4.4 |
+| Excellent | `#239382` | 3.6, 3.3 | 4.8, 4.2 | 3.8 |
+| Good | `#6d7c8c` | 4.1, 3.7 | 4.2, 3.7 | 4.3 |
+| Book | `#8b6e4d` | 4.5, 4.1 | 3.8, 3.4 | 4.7 |
+| Inaccuracy | `#aa8300` | 3.4, 3.1 | 5.1, 4.5 | 3.5 |
+| Mistake | `#ce7011` | 3.4, 3.1 | 5.1, 4.5 | 3.5 |
+| Miss | `#b230b5` | 5.0, 4.6 | 3.4, 3.0 | 5.3 |
+| Blunder | `#d50b51` | 5.0, 4.6 | 3.4, 3.0 | 5.3 |
+| Forced | `#6f757e` | 4.4, 4.1 | 3.9, 3.4 | 4.6 |
+
+The five colours that mark moves in the graph stay apart for colour-blind readers too (smallest difference 9.6 in OKLab x 100, where 8 is the target). Every label also has its own sign and its name in text.
+
+## 5. A board of our own
+
+`cm-chessboard` showed a position. Trying moves needs more: dragging, legal squares, choosing a piece for a pawn, the label on the square, and a way to do it all from the keyboard. Our own board does that in about 350 lines. Pieces are moved by the browser's compositor, so a step costs no layout. The pieces are three open sets from Lichess; `THIRD_PARTY_LICENSES.md` names their authors.
+
+## 6. More to do with a game
+
+- **Try your own move** (FR-6.7). Drag or click a piece in any position. The move gets a label and a reason by the same rules as the moves of the game.
+- **Retry your mistakes** (FR-6.6). Each one is asked, with a hint, judged, and answered after two tries.
+- **Share** (FR-6.8): a picture, with or without names, and a PGN with evaluations, labels and comments.
+- **A tab of its own, and recent reviews** (FR-6.9).
+- **All of it from the keyboard**, moving a piece included.
+
+**Fair play.** Trying moves is the first function that could help during a game, so it is off while a play page, or the page of any game other than the one on show, is in front in any window (FR-1.6).
+
+## 7. Speed
+
+In the real side panel, two runs of two games in a row (80 and 52 plies) on a quiet machine:
+
+| | Budget | Now |
+| --- | --- | --- |
+| First paint, in a tab | 300 ms | 56 to 76 ms |
+| All labels shown | 5 s | 1.8 to 3.4 s |
+| Final labels | 30 s | 9.2 to 9.7 s |
+| Stepping to the next move | 16 ms | 5.5 ms, at most 11.6 |
+| Longest task on the main thread | 50 ms | none over 50 |
+| Peak memory | 400 MB | 377 to 378 MB |
+| Scripts of the panel, compressed | 150 KB | 82 KB |
+| Package | 30 MB | 2.7 MB |
+
+- The 2.2 s for a first load noted in Phases 1 and 2 belongs to the headless test browser. A plain page without any script takes as long there.
+- With every engine result, the report used to write the text of all key moments again, and three moves were checked for a sacrifice from scratch. Both now remember what cannot have changed. With the processor slowed four times, tasks over 50 ms went from 43 to 12, and the review from 19.4 to 12.8 s.
+- On a busy machine, before that change, the same games took up to 5.8 s to all labels and 14.5 s to the final ones.
+
+## 8. Left out on purpose
+
+Functions that other review extensions have and this one does not: puzzles and opening courses, a profile of somebody's playing style, other languages, and sounds. The first two need a server or a large collection, and the review itself came first.
+
+## 9. Still open
+
+- The reference set for Gate 2: 10 games to be marked by hand.
+- Lichess needs a new host permission, which is a decision for the owner.
+- The store listing: the product's name, screenshots, privacy statement, and a public address for the source.

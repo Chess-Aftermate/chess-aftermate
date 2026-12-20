@@ -4,12 +4,14 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width" />
     <title>Open Game Review</title>
-    <link rel="stylesheet" href="./style.css" />
+    <script src="/theme.js"></script>
+    <link rel="stylesheet" href="./styles/index.css" />
   </head>
   <body>
     <!-- Painted before any script runs, then replaced by the app. -->
     <div id="app">
-      <div class="skeleton" aria-hidden="true"><div></div><div></div><div class="square"></div></div>
+      <header class="bar"></header>
+      <div class="page"><div class="skeleton" aria-hidden="true"><i></i><i></i><i class="tall"></i><i></i><i></i></div></div>
     </div>
     <script type="module" src="./main.tsx"></script>
   </body>

@@ -6,7 +6,7 @@ import { explainMove } from './explain.ts';
 import type { BookResult, Opening } from './openings.ts';
 import { PHASES, type Phase } from './phases.ts';
 import { playLine, type GamePosition } from './positions.ts';
-import { findSacrifice, isRecapture } from './sacrifice.ts';
+import { findSacrifice, isRecapture, type Offer } from './sacrifice.ts';
 import {
   MOVE_LABELS,
   type EngineLine,
@@ -49,6 +49,18 @@ function mainLine({ position, lines }: AnalysedPosition): Move[] {
   return line;
 }
 
+const offers = new WeakMap<readonly EngineLine[], { from: string; uci: string; offer: Offer | null }>();
+
+/** What the move that led to a position gave up. The search is long, and only a new line after the move can change the result. */
+function offerOf(before: AnalysedPosition, after: AnalysedPosition, uci: string): Offer | null {
+  const from = before.position.fen;
+  const known = offers.get(after.lines);
+  if (known?.from === from && known.uci === uci) return known.offer;
+  const offer = findSacrifice(from, uci, after.lines[0]?.pv ?? []);
+  offers.set(after.lines, { from, uci, offer });
+  return offer;
+}
+
 /** The engine's lines, as short as the review keeps them. */
 export const trimLines = (lines: readonly EngineLine[]): EngineLine[] =>
   lines.map((line) => ({ ...line, pv: line.pv.slice(0, REVIEW_CONFIG.linePlies) }));
@@ -66,7 +78,6 @@ export function reviewMove(game: readonly AnalysedPosition[], ply: number, bookP
 
   const mover = move.color;
   const uci = move.lan;
-  const reply = after.lines[0]?.pv ?? [];
   const deep = before.deep && after.deep;
   const judged = classifyMove({
     mover,
@@ -78,7 +89,7 @@ export function reviewMove(game: readonly AnalysedPosition[], ply: number, bookP
     deep,
     previous: previousMove(game, ply),
     isRecapture: isRecapture(before.position.move, move),
-    isSacrifice: () => findSacrifice(before.position.fen, uci, reply) !== null,
+    isSacrifice: () => offerOf(before, after, uci) !== null,
     captureGain: () => (move.captured ? Board.fromFen(move.before).exchangeGain(squareIndex(move.to), mover) : 0),
   });
   const { bestWin, playedWin, loss, label, candidate } = judged;
@@ -121,7 +132,7 @@ export function explainReview(game: readonly AnalysedPosition[], { ply, label, w
     bestWin: winBefore,
     playedWin: winAfter,
     alternative: () => alternativeTo(move.lan, before),
-    sacrifice: label === 'brilliant' ? findSacrifice(before.position.fen, move.lan, after.lines[0]?.pv ?? []) : null,
+    sacrifice: label === 'brilliant' ? offerOf(before, after, move.lan) : null,
     opening: openingAt(ply),
     previousOpening: openingAt(ply - 1),
   });

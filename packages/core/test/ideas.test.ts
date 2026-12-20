@@ -1,6 +1,6 @@
 import { Chess, type Move } from 'chess.js';
 import { describe, expect, it } from 'vitest';
-import { describeHaul, haulOf, ideaOf, type IdeaInput, type PieceType } from '../src/index.ts';
+import { describeHaul, haulOf, ideaOf, takenBy, type IdeaInput, type PieceType } from '../src/index.ts';
 
 const START = new Chess().fen();
 
@@ -79,6 +79,24 @@ describe('haulOf', () => {
   it('does not count a capture that can be taken back', () => {
     expect(haulOf(play(FEN, 'Nxd5'), 'w').net).toBe(0);
     expect(haulOf([], 'w').net).toBe(0);
+  });
+});
+
+describe('takenBy', () => {
+  const start = 'rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1';
+
+  it('lists what a side has captured, pawns first', () => {
+    const fen = 'r1bqkb1r/ppp2ppp/8/8/8/8/PPPP1PPP/RNB1KBNR w KQkq - 0 1';
+    expect(takenBy('w', start, fen)).toEqual(['p', 'p', 'n', 'n']);
+    expect(takenBy('b', start, fen)).toEqual(['p', 'q']);
+    expect(takenBy('w', start, start)).toEqual([]);
+  });
+
+  it('does not take a promoted pawn for a captured one', () => {
+    const fen = 'rnbqkbnr/1ppppppp/8/8/8/8/PPPPPPP1/RNBQKBNQ w KQkq - 0 1';
+    // White has no h-pawn and no king's rook, but a second queen.
+    expect(takenBy('b', start, fen)).toEqual(['r']);
+    expect(takenBy('w', start, fen)).toEqual(['p']);
   });
 });
 

@@ -1,0 +1,60 @@
+.board-slate { --square-light: #e9e5da; --square-dark: #8ea3ad; --square-ink: #38474f; }
+.board-sand { --square-light: #f1e6cf; --square-dark: #bd9a73; --square-ink: #54391c; }
+.board-dusk { --square-light: #dcd8e6; --square-dark: #8f86ab; --square-ink: #352c4f; }
+
+.board {
+  position: relative;
+  width: var(--board);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border-radius: 4px;
+  background: repeating-conic-gradient(var(--square-dark) 0 25%, var(--square-light) 0 50%) 0 0 / 25% 25%;
+  user-select: none;
+  -webkit-user-select: none;
+  touch-action: none;
+  container: board / inline-size;
+}
+.board.playable { cursor: grab; }
+.board.playable:active { cursor: grabbing; }
+.board > svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+
+.squares text { fill: var(--square-ink); font: 600 0.23px system-ui, sans-serif; }
+/* About the same size on screen, however big the board is. */
+@container board (min-width: 400px) {
+  .squares text { font-size: 0.17px; }
+}
+.squares .last { fill: var(--label, #e3b340); fill-opacity: 0.5; }
+.squares .mark { fill: var(--accent); fill-opacity: 0.55; }
+.squares .picked { fill: #2f7f5f; fill-opacity: 0.5; }
+.squares .over { fill: #2f7f5f; fill-opacity: 0.4; }
+.squares .target { fill: #17382b; fill-opacity: 0.35; }
+.squares .capture { fill: none; stroke: #17382b; stroke-opacity: 0.35; stroke-width: 0.1; }
+
+.pieces { position: absolute; inset: 0; pointer-events: none; }
+.piece { position: absolute; top: 0; left: 0; width: 12.5%; height: 12.5%; transition: transform 0.17s var(--ease), opacity 0.14s; will-change: transform; }
+.piece.gone { opacity: 0; }
+.piece.dragged { z-index: 1; transition: none; }
+.pieces.still .piece { transition: none; }
+
+/* The square that the keyboard is on. */
+.steered { position: absolute; inset: 0 auto auto 0; width: 12.5%; height: 12.5%; border: 3px solid var(--accent); box-shadow: inset 0 0 0 2px #fff; pointer-events: none; }
+
+.arrows path { opacity: 0.82; }
+.arrow-better { fill: #177a48; }
+.arrow-reply { fill: #c2203f; }
+
+.badge { position: absolute; width: 5.6%; min-width: 18px; aspect-ratio: 1; border-radius: 50%; translate: -50% -50%; box-shadow: 0 0 0 1.5px #fff; pointer-events: none; }
+.badge .label-icon { width: 100%; height: 100%; }
+
+.board-note { position: absolute; inset: auto 8px 8px; padding: 8px 10px; border-radius: 8px; background: var(--ink); color: var(--on-ink); font-size: 12px; text-align: center; }
+
+.promotion { position: absolute; inset: 0; background: #0006; }
+.promotion > div { position: absolute; display: flex; flex-direction: column; width: 12.5%; }
+.promotion button { aspect-ratio: 1; padding: 4%; border: 0; border-radius: 50%; background: #f5f4f0; box-shadow: 0 2px 8px #0005; }
+.promotion button:is(:hover, :focus-visible) { background: #e3b340; }
+.promotion img { display: block; width: 100%; }
+
+.eval-bar { position: relative; overflow: hidden; border-radius: 4px; background: var(--side-black); box-shadow: inset 0 0 0 1px var(--line); }
+.eval-bar span { position: absolute; inset: 0; background: var(--side-white); transform-origin: bottom; transition: transform 0.3s var(--ease); }
+.eval-bar.flipped span { transform-origin: top; }
+.eval-bar::after { content: ''; position: absolute; inset: 50% 0 auto; height: 1px; background: var(--accent); }

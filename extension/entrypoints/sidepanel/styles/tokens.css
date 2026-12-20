@@ -1,0 +1,51 @@
+/* Every colour and size the panel uses. Contrast of the colours is worked out in docs/PHASE-3.md. */
+:root {
+  color-scheme: light dark;
+
+  --bg: light-dark(#f9fafc, #14171d);
+  --surface: light-dark(#edf0f4, #1e2229);
+  --raised: light-dark(#ffffff, #272b34);
+  --line: light-dark(#d5dadf, #353b44);
+  --text: light-dark(#1a2028, #eef0f3);
+  --muted: light-dark(#58606b, #a6adb7);
+  /* For focus, selection and progress only. The main button is ink, so that the labels keep the colour to themselves. */
+  --accent: light-dark(#136b94, #82c8ea);
+  --ink: light-dark(#1a2028, #eef0f3);
+  --on-ink: light-dark(#ffffff, #14171d);
+  --shadow: 0 8px 28px light-dark(#1a202829, #00000080);
+
+  /* Labels. Each is at least 3:1 against both themes and against the white sign on it. */
+  --brilliant: #1d9999;
+  --great: #3e6fef;
+  --best: #1f8959;
+  --excellent: #239382;
+  --good: #6d7c8c;
+  --book: #8b6e4d;
+  --inaccuracy: #aa8300;
+  --mistake: #ce7011;
+  --miss: #b230b5;
+  --blunder: #d50b51;
+  --forced: #6f757e;
+
+  /* The two sides, on the bar, in the graph and as discs. */
+  --side-white: light-dark(#ffffff, #e4e6e9);
+  --side-black: light-dark(#434c58, #3b424d);
+
+  --pad: 12px;
+  --ease: cubic-bezier(0.23, 1, 0.32, 1);
+}
+
+:root[data-theme='light'] { color-scheme: light; }
+:root[data-theme='dark'] { color-scheme: dark; }
+
+.brilliant { --label: var(--brilliant); }
+.great { --label: var(--great); }
+.best { --label: var(--best); }
+.excellent { --label: var(--excellent); }
+.good { --label: var(--good); }
+.book { --label: var(--book); }
+.inaccuracy { --label: var(--inaccuracy); }
+.mistake { --label: var(--mistake); }
+.miss { --label: var(--miss); }
+.blunder { --label: var(--blunder); }
+.forced { --label: var(--forced); }

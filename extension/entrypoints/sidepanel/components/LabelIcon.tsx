@@ -15,7 +15,7 @@ export const LABEL_NAMES: Record<MoveLabel, string> = {
 };
 
 /** Original artwork: plain strokes on a 16 by 16 grid. */
-const PATHS: Record<MoveLabel, string> = {
+export const LABEL_PATHS: Record<MoveLabel, string> = {
   brilliant: 'M8 2.8c.6 3.4 1.8 4.6 5.2 5.2-3.4.6-4.6 1.8-5.2 5.2-.6-3.4-1.8-4.6-5.2-5.2 3.4-.6 4.6-1.8 5.2-5.2z',
   great: 'M8 12.5v-8M4.5 8L8 4.5 11.5 8',
   best: 'M8 3l1.5 3.4 3.5.4-2.6 2.4.7 3.6L8 11l-3.1 1.8.7-3.6L3 6.8l3.5-.4z',
@@ -28,13 +28,15 @@ const PATHS: Record<MoveLabel, string> = {
   blunder: 'M4.5 4.5l7 7M11.5 4.5l-7 7',
   forced: 'M3.5 8h8M8.5 5l3 3-3 3',
 };
+/** Filled rather than drawn in outline. */
+export const SOLID: readonly MoveLabel[] = ['brilliant', 'best'];
 
 /** Decorative: every place that shows it also gives the label's name as text. */
 export function LabelIcon({ label }: { label: MoveLabel }) {
   return (
     <svg class={`label-icon ${label}`} viewBox="0 0 16 16" aria-hidden="true">
       <circle cx="8" cy="8" r="8" />
-      <path d={PATHS[label]} />
+      <path d={LABEL_PATHS[label]} />
     </svg>
   );
 }

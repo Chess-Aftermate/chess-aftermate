@@ -1,5 +1,5 @@
 import type { Move } from 'chess.js';
-import { Board, other, PIECE_NAME, PIECE_VALUE, squareIndex, squareName, type PieceType } from './board.ts';
+import { Board, other, PIECE_NAME, PIECE_VALUE, type PieceType, SIDE_NAME, squareIndex, squareName } from './board.ts';
 import { bucket } from './classify.ts';
 import { ideaOf } from './ideas.ts';
 import { describeHaul, haulOf } from './material.ts';
@@ -55,7 +55,6 @@ type Cause = Pick<Explanation, 'motif' | 'text'>;
 type Detector = (input: ExplainInput) => Cause | null;
 
 const WEAK: readonly MoveLabel[] = ['inaccuracy', 'mistake', 'miss', 'blunder'];
-const SIDE_NAME: Record<Side, string> = { w: 'White', b: 'Black' };
 
 const sentence = (text: string): string => `${text[0]!.toUpperCase()}${text.slice(1)}.`;
 const standing = (win: number): string => EXPLAIN_CONFIG.standings.find(([least]) => win >= least)![1];
@@ -137,7 +136,7 @@ const losesMaterial: Detector = ({ move, best, reply }) => {
   const net = haul.net - taken(move);
   if (net < EXPLAIN_CONFIG.minLoss || haulOf(best, move.color).net <= -net) return null;
   const prize = describeHaul({ ...haul, net, lost: [...haul.lost, ...(move.captured ? [move.captured as PieceType] : [])] });
-  return { motif: 'loses-material', text: `Allows ${reply[0]!.san}, which wins ${prize}.` };
+  return { motif: 'loses-material', text: `Allows ${reply[0]!.san}, which ${haul.promotes ? 'makes' : 'wins'} ${prize}.` };
 };
 
 const badTrade: Detector = ({ move, reply, bestWin, playedWin }) => {
@@ -182,7 +181,7 @@ const missesMate: Detector = ({ move, scoreBefore, scoreAfter }) => {
 const missesMaterial: Detector = ({ move, best, reply }) => {
   const missed = haulOf(best, move.color);
   if (missed.net < EXPLAIN_CONFIG.minLoss || missed.net <= taken(move) - haulOf(reply, other(move.color)).net) return null;
-  return { motif: 'misses-material', text: `Misses a chance to win ${describeHaul(missed)}.` };
+  return { motif: 'misses-material', text: `Misses a chance to ${missed.promotes ? 'make' : 'win'} ${describeHaul(missed)}.` };
 };
 
 const missesChance: Detector = ({ label, move }) =>

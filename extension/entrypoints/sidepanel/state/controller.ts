@@ -1,39 +1,22 @@
-import { createHttpClient, parseGameUrl, ResolveError, resolveChessComGame, type GameRef } from '@ogr/adapters';
+import { createHttpClient, mayBePlaying, parseGameUrl, ResolveError, resolveChessComGame, type GameRef } from '@ogr/adapters';
 import { parsePgn, PgnError, positionsFromUci, unpackOpenings, type GameRecord, type GameReview, type OpeningData } from '@ogr/core';
-import {
-  EngineKeeper,
-  EnginePool,
-  measureSpeed,
-  median,
-  reviewBudget,
-  reviewGame,
-  ReviewError,
-  webTransport,
-  withCache,
-  workerCount,
-  type Mode,
-  type ReviewEvent,
-} from '@ogr/engine';
-import { batch, effect, untracked } from '@preact/signals';
+import { measureSpeed, median, reviewBudget, reviewGame, ReviewError, type Mode, type ReviewEvent } from '@ogr/engine';
+import { batch, effect, signal, untracked } from '@preact/signals';
 import { OPEN_REVIEW, READ_USERNAMES } from '../../../lib/messages.ts';
-import { clearSaved, findReview, positionCache, saveReview } from '../../../lib/saved.ts';
+import { clearSaved, findReview, saveReview, type SavedReview } from '../../../lib/saved.ts';
 import { loadSettings, settings } from '../../../lib/settings.ts';
+import { engine, keeper, readSpeed, saveSpeed } from './engine.ts';
+import { watchTries } from './explore.ts';
+import { judgeAnswers } from './practice.ts';
 import * as store from './store.ts';
 
-const ENGINE_SCRIPT = 'engine/stockfish-19-lite-single.js';
 const OPENING_NAMES = 'data/openings.json';
 const OPENING_POSITIONS = 'data/openings.bin';
-const NPS_KEY = 'nps';
+
+/** A page of its own shows one saved review, named in its address. The panel beside a tab has none. */
+const OWN_REVIEW = decodeURIComponent(location.hash.slice(1));
 
 const http = createHttpClient({ fetch: fetch.bind(globalThis) });
-const keeper = new EngineKeeper(async () => {
-  const started = performance.now();
-  const workers = workerCount(navigator.hardwareConcurrency, settings.value.workers);
-  const createTransport = (): ReturnType<typeof webTransport> => webTransport(chrome.runtime.getURL(ENGINE_SCRIPT));
-  const pool = await EnginePool.start(workers, createTransport, { nps: (await readSpeed()) || undefined });
-  Object.assign(store.debug, { workers, engineMs: Math.round(performance.now() - started) });
-  return pool;
-});
 
 /** Where a review comes from. `key` is `site:gameId`, when it is known before loading. */
 interface Source {
@@ -43,20 +26,16 @@ interface Source {
 
 /** The work in progress: fetching, reviewing, or the speed test that follows a first review. */
 let job = new AbortController();
-/** The chess.com game on show, and the tab it came from. */
-let shown: { ref: GameRef; tabId: number } | null = null;
+/** The chess.com game on show, and the tab it came from, if it is still known. */
+const shown = signal<{ id: string; tabId: number | null } | null>(null);
+/** The addresses of the pages in front, one for each window. Only those on chess.com can be read. */
+const pagesInFront = signal<readonly string[]>([]);
 let source: Source | null = null;
 
 function beginJob(): AbortSignal {
   job.abort();
   job = new AbortController();
   return job.signal;
-}
-
-/** Nodes per second of one engine on this machine, or 0 until it has been measured. */
-async function readSpeed(): Promise<number> {
-  const { [NPS_KEY]: nps } = await chrome.storage.local.get<{ [NPS_KEY]?: number }>(NPS_KEY);
-  return nps ?? 0;
 }
 
 let openings: Promise<OpeningData> | null = null;
@@ -87,6 +66,8 @@ async function review(next: Source, mode: Mode = settings.value.mode): Promise<v
   try {
     const known = next.key ? await findSaved(next.key, mode) : null;
     signal.throwIfAborted();
+    // They are needed as soon as the game is here. A failure shows up where they are used.
+    if (!known) loadOpenings().catch(() => {});
     const game = known ? known.review.game : await next.load();
     signal.throwIfAborted();
     const key = `${game.site}:${game.gameId}`;
@@ -107,7 +88,7 @@ async function review(next: Source, mode: Mode = settings.value.mode): Promise<v
       budget,
       signal,
       openings: await loadOpenings(),
-      engine: withCache(keeper, positionCache),
+      engine,
       onEvent: (event) =>
         batch(() => {
           if (event.type === 'summary') store.debug[store.summary.value ? 'finalMs' : 'pass1Ms'] = since();
@@ -126,7 +107,7 @@ async function review(next: Source, mode: Mode = settings.value.mode): Promise<v
 async function measureOnce(signal: AbortSignal): Promise<void> {
   try {
     const nps = median(await measureSpeed(keeper, signal));
-    await chrome.storage.local.set({ [NPS_KEY]: nps });
+    await saveSpeed(nps);
     store.debug.measuredNps = nps;
   } catch (error) {
     if (!signal.aborted) store.debug.speedTest = String(error);
@@ -201,7 +182,7 @@ async function readUsernames(tabId: number): Promise<string[]> {
 }
 
 function reviewTab(ref: GameRef, tabId: number): void {
-  shown = { ref, tabId };
+  shown.value = { id: ref.id, tabId };
   void review({
     key: `chess.com:${ref.id}`,
     load: async () => {
@@ -213,9 +194,23 @@ function reviewTab(ref: GameRef, tabId: number): void {
 }
 
 export function reviewPgn(text: string): void {
-  shown = null;
+  shown.value = null;
   void review({ load: () => parsePgn(text) });
 }
+
+/** Opens a review made before, without asking the site again. */
+export function openSaved({ mode, review: { game } }: SavedReview): void {
+  shown.value = game.site === 'chess.com' ? { id: game.gameId, tabId: null } : null;
+  void review({ key: `${game.site}:${game.gameId}`, load: () => game }, mode);
+}
+
+/** Shows the review in a tab of its own, where there is more room. Null in such a tab. */
+export const openInTab = OWN_REVIEW
+  ? null
+  : (): void => {
+      const { site, gameId } = store.game.value!;
+      void chrome.tabs.create({ url: chrome.runtime.getURL(`sidepanel.html#${encodeURIComponent(`${site}:${gameId}`)}`) });
+    };
 
 /** Reviews the same game again, in the chosen mode or a given one. */
 export function reviewAgain(mode?: Mode): void {
@@ -242,17 +237,34 @@ export async function reviewOffered(): Promise<void> {
 /** Offers the game at `url`. If the tab on show has moved to another game, its review stops (AC-7). */
 function consider(url: string | undefined, tabId: number, navigated: boolean): void {
   const ref = parseGameUrl(url ?? '');
-  const isNew = ref !== null && ref.id !== shown?.ref.id;
+  const isNew = ref !== null && ref.id !== shown.value?.id;
   store.offer.value = isNew ? ref : null;
   const running = store.screen.value.kind === 'fetching' || store.isRunning.value;
-  if (isNew && navigated && shown?.tabId === tabId && running) {
+  if (isNew && navigated && shown.value?.tabId === tabId && running) {
     job.abort();
-    shown = null;
+    shown.value = null;
     batch(() => {
       store.clearGame();
-      store.screen.value = { kind: 'idle' };
+      store.screen.value = { kind: 'start' };
     });
   }
+}
+
+/**
+ * FR-1.6: no moves are tried while somebody may be playing. That is any play or game page in front, in any window,
+ * except the game on show once the site has said that it is over.
+ */
+function watchPlay(): void {
+  const look = (): void =>
+    void chrome.tabs.query({ active: true }).then((tabs) => (pagesInFront.value = tabs.map(({ url }) => url ?? '')), () => {});
+  effect(() => {
+    const isOver = store.screen.value.kind === 'review' ? shown.value?.id : undefined;
+    store.mayBePlaying.value = pagesInFront.value.some((url) => mayBePlaying(url) && (!isOver || parseGameUrl(url)?.id !== isOver));
+  });
+  chrome.tabs.onUpdated.addListener((_id, { url }) => url && look());
+  chrome.tabs.onActivated.addListener(look);
+  chrome.tabs.onRemoved.addListener(look);
+  look();
 }
 
 /** Puts the chosen side at the bottom, or the side shown there on the site. */
@@ -275,10 +287,18 @@ function followSettings(): void {
   });
 }
 
-/** Reviews the game in the active tab, then watches for others. */
+/** Shows the review that this page was opened for, or reviews the game in the active tab and then watches for others. */
 export async function start(): Promise<void> {
   const [{ id: windowId }, tab] = await Promise.all([chrome.windows.getCurrent(), activeTab(), loadSettings()]);
   followSettings();
+  watchPlay();
+  watchTries();
+  judgeAnswers();
+  if (OWN_REVIEW) {
+    const saved = await findSaved(OWN_REVIEW, 'fast');
+    if (saved) openSaved(saved);
+    return;
+  }
   chrome.tabs.onUpdated.addListener((tabId, change, { active, windowId: changedWindow }) => {
     if (change.url && active && changedWindow === windowId) consider(change.url, tabId, true);
   });
@@ -289,7 +309,7 @@ export async function start(): Promise<void> {
   chrome.runtime.onMessage.addListener((message, { tab: from }) => {
     const clicked = parseGameUrl(from?.url ?? '');
     if (message !== OPEN_REVIEW || !from?.id || from.windowId !== windowId || !clicked) return;
-    const isShown = clicked.id === shown?.ref.id && store.screen.value.kind !== 'problem';
+    const isShown = clicked.id === shown.value?.id && store.screen.value.kind !== 'problem';
     if (!isShown) reviewTab(clicked, from.id);
   });
   const ref = parseGameUrl(tab?.url ?? '');

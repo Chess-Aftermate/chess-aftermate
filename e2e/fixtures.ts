@@ -45,6 +45,8 @@ export const test = base.extend<Fixtures>({
   context: async ({}, use) => {
     const context = await chromium.launchPersistentContext('', {
       channel: 'chromium',
+      // About the size of a side panel.
+      viewport: { width: 360, height: 800 },
       args: [
         `--disable-extensions-except=${EXTENSION}`,
         `--load-extension=${EXTENSION}`,
@@ -52,6 +54,8 @@ export const test = base.extend<Fixtures>({
         '--host-resolver-rules=MAP * ~NOTFOUND',
       ],
     });
+    // A wait that is in vain should not take as long as a whole review.
+    context.setDefaultTimeout(15_000);
     await use(context);
     await context.close();
   },
@@ -71,7 +75,7 @@ export const test = base.extend<Fixtures>({
     await context.route(/^https?:/, (route) => {
       const url = route.request().url();
       site.requests.push(url);
-      if (/^https:\/\/www\.chess\.com\/(game|play)\//.test(url)) {
+      if (/^https:\/\/www\.chess\.com\/(game\/|play\/|home$)/.test(url)) {
         const body = '<a href="/member/player-white">w</a><a href="/member/player-black">b</a>';
         return route.fulfill({ contentType: 'text/html', body });
       }

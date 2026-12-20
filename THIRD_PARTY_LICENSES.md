@@ -94,34 +94,6 @@ ARISING IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
 POSSIBILITY OF SUCH DAMAGE.
 ```
 
-## cm-chessboard
-
-MIT · https://github.com/shaack/cm-chessboard
-
-```text
-MIT License
-
-Copyright (c) 2017 Stefan Haack <shaack@gmail.com> (http://shaack.com)
-
-Permission is hereby granted, free of charge, to any person obtaining a copy
-of this software and associated documentation files (the "Software"), to deal
-in the Software without restriction, including without limitation the rights
-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
-copies of the Software, and to permit persons to whom the Software is
-furnished to do so, subject to the following conditions:
-
-The above copyright notice and this permission notice shall be included in all
-copies or substantial portions of the Software.
-
-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
-SOFTWARE.
-```
-
 ## Zod
 
 MIT · https://zod.dev
@@ -152,10 +124,39 @@ SOFTWARE.
 
 ## Chess pieces
 
-"Standard" set by Cburnett and Rfc1394, from Wikimedia Commons
-(https://commons.wikimedia.org/wiki/Category:SVG_chess_pieces/Standard), modified by shaack for cm-chessboard.
+All three sets are unmodified copies from the lichess project (https://github.com/lichess-org/lila, folder `public/piece`).
 
-CC BY-SA 3.0 · https://creativecommons.org/licenses/by-sa/3.0/
+**Staunton** (`pieces/staunton`, there called "celtic") by Maurizio Monge · MIT · https://github.com/maurimo/chess-art
+
+```text
+MIT License
+
+Copyright (c) Maurizio Monge
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+```
+
+**Flat** (`pieces/flat`, there called "mpchess") by Maxime Chupin · GPL-3.0-or-later · https://github.com/chupinmaxime
+
+**Classic** (`pieces/classic`, there called "cburnett") by Colin M.L. Burnett · GPL-2.0-or-later · https://en.wikipedia.org/wiki/User:Cburnett
+
+The full text of the GPL is in this project's `LICENSE` file.
 
 ## idb
 

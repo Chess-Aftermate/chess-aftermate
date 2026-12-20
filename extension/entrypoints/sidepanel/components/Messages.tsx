@@ -1,10 +1,12 @@
 import { useSignal } from '@preact/signals';
-import { reviewAgain, reviewOffered, reviewPgn } from '../state/controller.ts';
+import { reviewAgain, reviewOffered } from '../state/controller.ts';
 import { debug, offer, type Problem } from '../state/store.ts';
+import { TextButton } from './Icon.tsx';
+import { NewGame } from './NewGame.tsx';
 
 const PROBLEMS: Record<Problem, { title: string; text?: string; retry?: string }> = {
   unfinished: { title: 'Finish the game first', text: 'Analysis is disabled during play.', retry: 'Check again' },
-  daily: { title: 'Daily games are not supported yet' },
+  daily: { title: 'Daily games are not supported yet', text: 'You can still paste the PGN of a finished one.' },
   variant: { title: 'Variant not supported yet', text: 'Only standard chess can be reviewed.' },
   'not-published': {
     title: 'Game not published yet',
@@ -29,47 +31,34 @@ const PROBLEMS: Record<Problem, { title: string; text?: string; retry?: string }
 export function ProblemMessage({ problem }: { problem: Problem }) {
   const { title, text, retry } = PROBLEMS[problem];
   return (
-    <>
+    <main class="page">
       <div role="alert">
         <h1>{title}</h1>
         {text && <p>{text}</p>}
       </div>
-      {retry && (
-        <button type="button" class="primary" onClick={() => reviewAgain()}>
-          {retry}
-        </button>
-      )}
-      <PasteBox />
-    </>
+      <div class="row">
+        {retry && (
+          <TextButton class="primary" onClick={() => reviewAgain()}>
+            {retry}
+          </TextButton>
+        )}
+        {problem === 'engine' && <DebugButton />}
+      </div>
+      <NewGame />
+    </main>
   );
 }
 
-export function Idle() {
+export function Start() {
   return (
-    <>
-      <h1>Open Game Review</h1>
-      <p>Open a finished chess.com game, or paste a PGN.</p>
-      <PasteBox />
-    </>
-  );
-}
-
-export function PasteBox() {
-  const text = useSignal('');
-  return (
-    <form
-      class="paste"
-      onSubmit={(event) => {
-        event.preventDefault();
-        if (text.value.trim()) reviewPgn(text.value);
-      }}
-    >
-      <label for="pgn">Paste a PGN</label>
-      <textarea id="pgn" rows={6} spellcheck={false} value={text.value} onInput={(e) => (text.value = e.currentTarget.value)} />
-      <button type="submit" disabled={!text.value.trim()}>
-        Review PGN
-      </button>
-    </form>
+    <main class="page">
+      <div>
+        <h1>Review a game</h1>
+        <p>Open a finished chess.com game, or paste a PGN.</p>
+      </div>
+      <NewGame />
+      <p class="facts">The engine runs on this computer. No account, no limits, and nothing is uploaded.</p>
+    </main>
   );
 }
 
@@ -79,9 +68,9 @@ export function Offer() {
   return (
     <div class="offer" role="status">
       <span>Another game is open.</span>
-      <button type="button" class="primary" onClick={() => void reviewOffered()}>
+      <TextButton class="primary" onClick={() => void reviewOffered()}>
         Review this game
-      </button>
+      </TextButton>
     </div>
   );
 }
@@ -101,9 +90,7 @@ export function DebugButton() {
   };
   return (
     <>
-      <button type="button" class="quiet" onClick={() => void copy()}>
-        Copy debug info
-      </button>
+      <TextButton onClick={() => void copy()}>Copy debug info</TextButton>
       <span role="status">{copied.value}</span>
     </>
   );

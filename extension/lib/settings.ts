@@ -5,7 +5,9 @@ import { signal } from '@preact/signals';
 const CHOICES = {
   mode: ['standard', ...Object.keys(MODES).filter((mode) => mode !== 'standard')] as Mode[],
   orientation: ['auto', 'w', 'b'],
+  theme: ['auto', 'light', 'dark'],
   board: ['slate', 'sand', 'dusk'],
+  pieces: ['staunton', 'flat', 'classic'],
   workers: Array.from({ length: ENGINE_CONFIG.maxWorkers }, (_, i) => ENGINE_CONFIG.maxWorkers - i),
   bestArrow: [true, false],
   labelOnBoard: [true, false],
@@ -15,7 +17,9 @@ const CHOICES = {
 export interface Settings {
   mode: Mode;
   orientation: 'auto' | 'w' | 'b';
+  theme: 'auto' | 'light' | 'dark';
   board: 'slate' | 'sand' | 'dusk';
+  pieces: 'staunton' | 'flat' | 'classic';
   workers: number;
   bestArrow: boolean;
   labelOnBoard: boolean;
@@ -33,15 +37,25 @@ function merge(stored: Record<string, unknown>, base: Settings): Settings {
 
 export const settings = signal<Settings>(DEFAULTS);
 
+/** Also kept where `theme.js` can read it at once. */
+function showTheme(): void {
+  const { theme } = settings.value;
+  document.documentElement.dataset.theme = theme;
+  localStorage.setItem('theme', theme);
+}
+
 export async function loadSettings(): Promise<void> {
   chrome.storage.sync.onChanged.addListener((changes) => {
     const changed = Object.fromEntries(Object.entries(changes).map(([key, { newValue }]) => [key, newValue]));
     settings.value = merge(changed, settings.value);
+    showTheme();
   });
   settings.value = merge(await chrome.storage.sync.get(KEYS), DEFAULTS);
+  showTheme();
 }
 
 export function saveSetting<K extends keyof Settings>(key: K, value: Settings[K]): void {
   settings.value = { ...settings.value, [key]: value };
+  showTheme();
   void chrome.storage.sync.set({ [key]: value });
 }

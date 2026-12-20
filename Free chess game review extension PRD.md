@@ -76,33 +76,35 @@ The review lives in Chrome’s **side panel**, not a popup. A popup closes when 
 6. The summary card locks in: counts per label, accuracy per player, key moments.
 7. The user clicks a move or a key moment. The board jumps there and the explanation shows.
 
-### Side panel layout (top to bottom)
+### Side panel layout
+
+*Changed in Phase 3: it was one long column, so the board and the text about a move were never on screen together.*
+
+The panel has two pages. One bar of controls stays at the bottom of both.
 
 ```text
-+-------------------------------------------+
-| Header: White (1432) vs Black (1418)  1-0 |
-|         Rapid 10+0 . Fast | Deep toggle   |
-+-------------------------------------------+
-| Summary card                              |
-|   Accuracy  White 84.2 | Black 71.5       |
-|   Label counts, two columns (W | B)       |
-|   [Start review]  [Key moments]           |
-+-------------------------------------------+
-| Eval bar | Board (flipped to the user)    |
-|          | best-move arrow, played arrow  |
-+-------------------------------------------+
-| Eval graph (click to jump)                |
-+-------------------------------------------+
-| Explanation for the selected move         |
-|   label icon . "Nf3?? hangs the queen"    |
-|   Best was Qxd5, winning a pawn.          |
-|   [Show line]  [Retry this move]          |
-+-------------------------------------------+
-| Move list, 2 columns, label icon per move |
-+-------------------------------------------+
+ Report                                  Moves
++------------------------------------+  +------------------------------------+
+| [Report|Moves]     new share tab = |  | [Report|Moves]     new share tab = |
++------------------------------------+  +------------------------------------+
+| White 1432     1-0     1418 Black  |  | Black 1418  taken     71.5%   0:42 |
+| 84.2          10+0           71.5  |  | Eval | Board                       |
+| The game in one or two sentences   |  | bar  | drag or click to try a move |
+| Eval graph                         |  | White 1432  taken     84.2%   1:15 |
+| Opening, and where it was left     |  | Eval graph (drag to move through)  |
+| Key moments                        |  | Label . move . evaluation          |
+| Accuracy by phase                  |  |   what it did, what was better     |
+| Moves per label, White and Black   |  |   [Show line] [Show reply] [Retry] |
+|                                    |  | Moves, with label and time spent   |
++------------------------------------+  +------------------------------------+
+| [Step through] [Retry 3 mistakes]  |  | flip  |<   <   >   >|  next moment |
++------------------------------------+  +------------------------------------+
 ```
 
-The panel must work at its default width of about 360 px. The board scales to the panel width.
+- Nothing on the Moves page changes place while stepping through a game.
+- The panel MUST work from 320 px wide. Its default width is about 360 px.
+- When it is less than 720 px high the moves run in one line. Below 600 px the graph shows in the report only.
+- From 700 px wide, the board stays on the left and the report or the moves are beside it.
 
 ### States
 
@@ -110,23 +112,25 @@ The panel must work at its default width of about 360 px. The board scales to th
 | --- | --- |
 | Not a game page | “Open a finished chess.com game, or paste a PGN” + paste box |
 | Game in progress | “Finish the game first. Analysis is disabled during play.” No engine runs. |
-| Fetching | Skeleton summary, spinner on the header |
+| Fetching | The outline of the report |
 | Fetch failed | Reason in one line + “Paste PGN” + “Retry” |
 | Not listed by any source | “Game not published yet”, because it may be new or still in progress. No engine runs. |
-| Analysing | Progress bar with percent and seconds left; partial results visible |
-| Done | Full review; “Re-analyse deeper” in a menu |
-| Engine failed | “The engine could not start on this browser” + link to a help page |
-| From cache | Review appears instantly with a small “Saved review” tag |
+| Analysing | A line along the header, with percent and seconds left in the report; partial results visible |
+| Done | Full review; “Re-analyse deeper” at the end of the report |
+| Engine failed | “The engine could not finish on this browser” + “Retry” + “Copy debug info” |
+| From cache | Review appears instantly, with a small “Saved review” tag at its end |
+| Somebody may be playing | The review stays. Trying a move says “Trying moves is off while you may be playing.” (FR-1.6) |
 
 ### Controls
 
-- Left and right arrow keys step through moves. Home and End jump to the start and end.
+- Left and right arrow keys step through moves, up and down jump between key moments, Home and End go to the start and end. Space plays the better line, F turns the board, Escape goes back to the game.
+- With Tab on the board, the arrow keys and Enter move a piece instead.
 - Board orientation defaults to the side of the logged-in user when it can be detected, otherwise White.
-- Toggle: show best-move arrow, show the engine line, show labels on the board square.
+- Toggle: show move arrows, show the engine line, show labels on the board square.
 
 ### Visual language
 
-Each label has its own colour and an original icon. Do not copy chess.com’s icons or colours exactly. Colours must keep a 3:1 contrast against the board and work in light and dark mode.
+Each label has its own colour and an original icon. Do not copy chess.com’s icons or colours exactly. Each MUST keep a contrast of 3:1 against the panel and against the white sign on it, in light and dark mode. Nothing else in the panel uses strong colours, so that the labels stand out. On the board and in the graph only the labels that ask for attention get their colour: Brilliant, Great, Mistake, Miss and Blunder. The figures are in `docs/PHASE-3.md`.
 
 ## Functional requirements
 
@@ -143,7 +147,7 @@ Requirements use MUST for v1 scope and SHOULD for nice-to-have within the same p
 - **FR-1.3** Every source MUST return the same `GameRecord` (see Architecture). A `TcnDecoder` MUST convert TCN to UCI moves and is unit-tested against at least 20 known games.
 - **FR-1.4** Network calls MUST time out after 5 s and retry once with backoff on 429 or 5xx. Requests run one at a time per host.
 - **FR-1.5** The PGN parser MUST accept standard PGN including comments, NAGs, clock tags (`{[%clk 0:09:58]}`) and variations (variations are ignored). Clock times SHOULD be kept and shown per move.
-- **FR-1.6 Fair play.** The extension MUST NOT start an engine for a game that has no final result (PGN result `*` or the callback reports it unfinished). It MUST NOT read any position from a live board while a game is in progress. This rule protects users from fair-play bans and keeps the extension within Chrome Web Store policy.
+- **FR-1.6 Fair play.** The extension MUST NOT start an engine for a game that has no final result (PGN result `*` or the callback reports it unfinished). It MUST NOT read any position from a live board while a game is in progress. This rule protects users from fair-play bans and keeps the extension within Chrome Web Store policy. *Added in Phase 3:* moves can be tried on the board of a finished game (FR-6.7), so this MUST be off while a play page, or the page of any game other than the one on show, is in front in any window.
 - **FR-1.7** Daily (correspondence) games are deferred. Their URLs MUST still be recognised, and the panel shows “Daily games are not supported yet” with the paste box. No request is made and no engine starts. `/game/{id}` is treated as a live game. When daily support is added, FR-1.6 applies unchanged.
 
 ### FR-2 Engine
@@ -205,12 +209,15 @@ Other moves say what they do: win or trade something, attack, defend, fork, pin,
 
 ### FR-6 Review UI
 
-- **FR-6.1** Board: an MIT-licensed board such as `cm-chessboard`. Show last-move highlight, best-move arrow (green) and played-move arrow when different, and the label icon on the destination square.
-- **FR-6.2** Eval bar beside the board, animated, clamped at plus or minus 10 pawns, showing “M3” style text for mates.
-- **FR-6.3** Eval graph: win percentage for White per ply as an area chart. Dots on plies with Mistake, Miss or Blunder in the label colour. Clicking jumps to that ply. Hover shows the move and eval.
-- **FR-6.4** Move list: two columns, label icon per move, current move highlighted, auto-scroll.
-- **FR-6.5** Summary card: accuracy per player (one decimal), counts per label per player in a fixed order (Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss, Blunder), and a key moments list of the 3 to 5 largest losses with one-line text each.
-- **FR-6.6** Retry mode (P2): for each of the user’s Mistake, Miss or Blunder moves, show the position before it and ask for a move. Accept the engine’s best move or any move with loss 2 or less. Reveal the answer after 2 tries.
+- **FR-6.1** Board: our own. Show the last move in its label’s colour, the better move as a green arrow, the opponent’s reply as a red arrow when the explanation is about it, and the label icon on the destination square. Both players are shown as they sit, with material taken, accuracy and clock. *Changed in Phase 3: `cm-chessboard` is gone, and so is the arrow for the played move, which the highlight already shows.*
+- **FR-6.2** Eval bar beside the board, animated, showing White’s winning chances, so that it always agrees with the graph. The evaluation is written beside the move, with “M3” style text for mates. *Changed in Phase 3: it showed pawns, clamped at 10.*
+- **FR-6.3** Eval graph: win percentage for White per ply as an area chart. Dots on plies with Brilliant, Great, Mistake, Miss or Blunder in the label colour. Clicking jumps to that ply, and under the board it can be dragged through the game. Hover shows the move, its label and eval.
+- **FR-6.4** Move list: two columns, label icon and time spent per move, current move highlighted, auto-scroll.
+- **FR-6.5** Summary card: accuracy per player (one decimal), counts per label per player in a fixed order (Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss, Blunder), a key moments list of the 3 to 5 largest losses with one-line text each, the game told in one or two sentences, and accuracy by phase.
+- **FR-6.6** Retry mode: for each Mistake, Miss or Blunder of the side at the bottom, show the position before it and ask for a move. Accept the engine’s best move or any move with loss 2 or less. A hint marks the piece to move. Reveal the answer after 2 tries, with what it keeps and how the line goes on.
+- **FR-6.7** Trying moves: any legal move can be played on the board, from any position of the game or of a line. It MUST get a label and a reason by the same rules as the moves of the game, first from a quick search and then from deeper ones. The best reply can be played, and one click leads back to the game. FR-1.6 says when this is off.
+- **FR-6.8** Sharing: the review as a picture (1200 by 630, with or without names) and as a PGN with evaluations, labels and comments. Both can be copied or saved. They are made on this computer and nothing is uploaded.
+- **FR-6.9** A review can be opened in a tab of its own. The most recent reviews can be opened again without the game’s page, and without a request. Where there are none yet, a sample game is offered.
 
 ### FR-7 Storage and caching
 
@@ -220,7 +227,7 @@ Other moves say what they do: win or trade something, attack, defend, fork, pin,
 
 ### FR-8 Settings
 
-Mode (Fast, Standard, Deep) · show best-move arrow · show engine line · board theme · default orientation (auto, White, Black) · max engine workers · clear cache. All settings take effect without reload.
+Mode (Fast, Standard, Deep) · show move arrows · show label on the board · show engine line · theme (as the browser, light, dark) · board colours · pieces · default orientation (auto, White, Black) · max engine workers · clear cache. All settings take effect without reload. The same page lists the keys, the version and the licences.
 
 ### FR-9 Privacy and telemetry
 
@@ -455,7 +462,8 @@ The stack is TypeScript end to end, built with WXT, with a small UI library so t
 | UI | Preact + `@preact/signals` | MIT | Small bundle, fast first paint |
 | Styling | Plain CSS with custom properties | n/a | Light and dark themes, no build step |
 | Chess rules | `chess.js` | BSD-2 | Move generation, SAN, FEN, PGN |
-| Board | `cm-chessboard` | MIT | Arrows and markers, no GPL coupling of its own |
+| Board | Our own, about 350 lines | n/a | Dragging, tried moves, labels and arrows in one place, and no library to load |
+| Pieces | Three sets from Lichess: Staunton (MIT), Flat (GPL-3.0+), Classic (GPL-2.0+) | see `THIRD_PARTY_LICENSES.md` | All allowed in a GPL-3.0 release |
 | Engine | Stockfish 17+ WASM lite builds (for example the `stockfish` npm package) | GPL-3.0 | Strongest free engine |
 | Storage | `idb` | ISC | Promise wrapper for IndexedDB |
 | Validation | `zod` | MIT | Check undocumented API responses |
@@ -476,7 +484,8 @@ open-game-review/
       src/classify.ts       classifyMove, CLASSIFY_CONFIG
       src/accuracy.ts       per-move and game accuracy
       src/see.ts            static exchange evaluation
-      src/explain/          motif detectors + text templates
+      src/explain.ts        reasons for every move (ideas.ts finds the motifs)
+      src/story.ts          the game in one or two sentences
       src/pgn.ts            PGN to GameRecord
       src/tcn.ts            chess.com TCN decoder
       test/                 unit tests + reference games (fixtures/*.json)
@@ -499,7 +508,8 @@ open-game-review/
       engine/               stockfish*.js, *.wasm, *.nnue
       data/openings.json    opening names
       data/openings.bin     every position of the opening book
-      icons/                original label icons + app icons
+      pieces/               three open piece sets
+      icon/                 app icon, drawn in docs/icon.svg
   e2e/                      Playwright specs + saved API responses
   docs/                     ARCHITECTURE.md, CLASSIFICATION.md, PRIVACY.md
 ```
@@ -577,7 +587,7 @@ Phase 0 MUST measure engine speed in nodes per second and confirm NFR-P4 and NFR
 
 ### Accessibility
 
-- NFR-A1: Every control works by keyboard; visible focus rings.
+- NFR-A1: Every control works by keyboard, moving a piece included; visible focus rings.
 - NFR-A2: Labels are shown with an icon and a text name, never colour alone.
 - NFR-A3: Contrast meets WCAG 2.2 AA in light and dark themes.
 - NFR-A4: The move list is a list with `aria-current` on the selected move; the board has a text alternative (“White to move, after 23. Nf5”).
@@ -643,7 +653,10 @@ The pure `core` package carries most of the risk and most of the tests. Network 
 | AC-9 | Any move labelled Inaccuracy or worse | It is selected | A one or two sentence explanation names the best move and “Show line” plays it |
 | AC-10 | A browser without cross-origin isolation | A review starts | The single-threaded engine runs and the review completes |
 | AC-11 | The reference set | `pnpm reference` runs | Targets in “Reference set” are met |
-| AC-12 | A keyboard-only user | They tab through the panel | Every control is reachable and visibly focused |
+| AC-12 | A keyboard-only user | They tab through the panel | Every control is reachable and visibly focused, and a piece can be moved |
+| AC-13 | A completed review | The user plays another legal move on the board | It gets a label, a reason and the best reply, and one click leads back to the game |
+| AC-14 | A play page or another game’s page is in front in any window | The user tries to move a piece | Nothing moves, no search starts, and the panel says why |
+| AC-15 | A game with mistakes | The user retries them | Each is asked, judged and, when not solved, answered; the result is counted |
 
 ## Milestones and implementation plan
 
@@ -692,8 +705,10 @@ Goal: the full chess.com-style experience.
 
 ### Phase 3: Launch and expand (about 2 weeks)
 
-- [ ] Chrome Web Store listing: original icons and screenshots, privacy statement, GPL source link.
-- [ ] Retry-your-mistakes mode (FR-6.6).
+- [ ] Chrome Web Store listing: original icons (drawn) and screenshots, privacy statement, GPL source link.
+- [x] Deeper opening book, a reason for every move, and half the waiting time.
+- [x] New panel with a board of our own, in light and dark.
+- [x] Retry-your-mistakes mode (FR-6.6), trying moves (FR-6.7), sharing (FR-6.8), own tab and recent reviews (FR-6.9).
 - [ ] Lichess adapter.
 - [ ] Firefox build through WXT (sidebar instead of side panel).
 - [ ] Optional: opt-in language-model coach with the user’s own key; optional shared review cache on a serverless backend.
@@ -728,7 +743,7 @@ The largest risk is depending on chess.com’s undocumented endpoint; the resolv
 - [x] Does the callback endpoint answer without a logged-in session? Yes (Phase 0).
 - [x] How fast does the public API list a just-finished game? Within 7 s in the one case measured (Phase 0).
 - [x] Should the review show an “estimated game rating”? No, left out for now (tested December 2026 on 2,716 evaluated Lichess games). For rapid, an estimate from one game misses by about 270 rating points on average, against 306 for always guessing the average. Ten games bring that to about 210 (calculated, not measured). Blitz and bullet are worse.
-- [ ] Final product name and icon set.
+- [ ] Final product name. The icon and the label signs are drawn (Phase 3).
 
 ## Appendix: instructions for the implementing agent
 

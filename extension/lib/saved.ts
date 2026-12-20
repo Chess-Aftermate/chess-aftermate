@@ -64,6 +64,18 @@ export async function findReview(gameKey: string, mode: Mode): Promise<SavedRevi
   return found.find((saved) => saved !== undefined) ?? null;
 }
 
+/** The games reviewed last, newest first, each with its newest review. */
+export async function recentReviews(limit: number): Promise<SavedReview[]> {
+  const found = new Map<string, SavedReview>();
+  const index = (await database()).transaction('reviews').store.index('age');
+  for (let cursor = await index.openCursor(null, 'prev'); cursor && found.size < limit; cursor = await cursor.continue()) {
+    const { site, gameId } = cursor.value.review.game;
+    const game = `${site}:${gameId}`;
+    if (!found.has(game)) found.set(game, cursor.value);
+  }
+  return [...found.values()];
+}
+
 export async function saveReview(gameKey: string, mode: Mode, review: GameReview): Promise<void> {
   await (await database()).put('reviews', { key: reviewKey(gameKey, mode), mode, savedAt: Date.now(), review });
   await Promise.all([trim('reviews'), trim('positions')]);

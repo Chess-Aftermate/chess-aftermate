@@ -30,13 +30,33 @@ export function haulOf(line: readonly Move[], side: Side): Haul {
   const end = moves.findLastIndex((_move, i) => isCalm(moves, i));
   if (end < 0) return NOTHING;
   const counted = moves.slice(0, end + 1);
-  const takenBy = (by: Side): PieceType[] => counted.flatMap((m) => (m.color === by && m.captured ? [m.captured] : []));
+  const taken = (by: Side): PieceType[] => counted.flatMap((m) => (m.color === by && m.captured ? [m.captured] : []));
   return {
     net: Board.fromFen(moves[end]!.after).balance(side) - Board.fromFen(moves[0]!.before).balance(side),
-    won: takenBy(side),
-    lost: takenBy(other(side)),
+    won: taken(side),
+    lost: taken(other(side)),
     promotes: counted.some((m) => m.color === side && m.promotion),
   };
+}
+
+/** How many of each piece a side has, without the king. */
+function countPieces(fen: string, side: Side): Map<PieceType, number> {
+  const counts = new Map<PieceType, number>();
+  for (const piece of Board.fromFen(fen).squares) {
+    if (piece?.side === side && piece.type !== 'k') counts.set(piece.type, (counts.get(piece.type) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/** The pieces `side` has taken since `startFen`, pawns first. A promoted pawn was not taken. */
+export function takenBy(side: Side, startFen: string, fen: string): PieceType[] {
+  const had = countPieces(startFen, other(side));
+  const has = countPieces(fen, other(side));
+  const missing = (type: PieceType): number => (had.get(type) ?? 0) - (has.get(type) ?? 0);
+  const promoted = (['n', 'b', 'r', 'q'] as const).reduce((sum, type) => sum + Math.max(0, -missing(type)), 0);
+  return (['p', 'n', 'b', 'r', 'q'] as const).flatMap((type) =>
+    new Array<PieceType>(Math.max(0, missing(type) - (type === 'p' ? promoted : 0))).fill(type),
+  );
 }
 
 const article = (type: PieceType): string => (type === 'q' ? `the ${PIECE_NAME[type]}` : `a ${PIECE_NAME[type]}`);

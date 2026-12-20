@@ -6,7 +6,6 @@ import { createServer } from 'vite';
 
 const here = import.meta.dirname;
 const marksFile = join(here, 'marks.json');
-const boardDir = join(here, '../../extension/node_modules/cm-chessboard');
 
 /** GET and PUT /marks: everything marked so far. */
 function marks(request, response, next) {
@@ -30,8 +29,7 @@ const server = await createServer({
   root: here,
   configFile: false,
   cacheDir: join(here, '../../node_modules/.vite-reference'),
-  publicDir: join(boardDir, 'assets'),
-  resolve: { alias: { 'cm-chessboard': boardDir } },
+  publicDir: join(here, '../../extension/public'),
   server: { host: '127.0.0.1', port: Number(process.env.PORT ?? 5199), cors: false, fs: { allow: [join(here, '../..')] } },
   plugins: [{ name: 'marks', configureServer: ({ middlewares }) => void middlewares.use(marks) }],
 });

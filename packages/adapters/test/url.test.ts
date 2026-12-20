@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parseGameUrl } from '../src/index.ts';
+import { mayBePlaying, parseGameUrl } from '../src/index.ts';
 
 describe('parseGameUrl (FR-1.1)', () => {
   it.each([
@@ -24,5 +24,22 @@ describe('parseGameUrl (FR-1.1)', () => {
     '',
   ])('ignores %s', (url) => {
     expect(parseGameUrl(url)).toBeNull();
+  });
+});
+
+describe('mayBePlaying', () => {
+  it.each([
+    ['https://www.chess.com/play/online', true],
+    ['https://www.chess.com/play', true],
+    ['https://www.chess.com/live', true],
+    ['https://www.chess.com/game/live/123', true],
+    ['https://www.chess.com/game/123', true],
+    ['https://www.chess.com/home', false],
+    ['https://www.chess.com/member/playful', false],
+    ['https://www.chess.com/player/live', false],
+    ['https://lichess.org/play', false],
+    ['', false],
+  ])('%s: %s', (url, expected) => {
+    expect(mayBePlaying(url)).toBe(expected);
   });
 });

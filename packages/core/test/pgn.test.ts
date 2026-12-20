@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { parsePgn, PgnError } from '../src/index.ts';
+import { parsePgn, PgnError, writePgn, type GameReview, type MoveReview } from '../src/index.ts';
 
 const GAME = `[Event "Live Chess"]
 [White "ann"]
@@ -56,5 +56,46 @@ describe('parsePgn', () => {
     expect(problem('hello')).toBe('invalid');
     expect(problem('1. e4 e5 2. Ke5 1-0')).toBe('invalid');
     expect(problem('')).toBe('invalid');
+  });
+});
+
+describe('writePgn', () => {
+  const game = parsePgn(GAME);
+  const moves = [
+    { ply: 1, san: 'e4', label: 'book' },
+    { ply: 2, san: 'e5', label: 'blunder' },
+    { ply: 3, san: 'Nf3', label: 'miss' },
+  ] as MoveReview[];
+  const review = {
+    game,
+    moves,
+    scores: [{ cp: 30 }, { cp: 24 }, { cp: 150 }, { mate: -3 }],
+    book: { opening: { eco: 'C20', name: "King's Pawn Game" } },
+  } as GameReview;
+
+  it('adds evaluations, clocks, signs and comments that other programs can read', () => {
+    const text = writePgn(review, (ply) => (ply === 2 ? 'Allows {Qh5}.' : null));
+    expect(text).toContain('[White "ann"]');
+    expect(text).toContain('[Opening "King\'s Pawn Game"]');
+    expect(text).not.toContain('FEN');
+    const body = text.split('\n\n')[1]!.replace(/\s+/g, ' ');
+    expect(body).toBe(
+      '1. e4 { [%eval 0.24] [%clk 0:09:58] } 1... e5 $4 { [%eval 1.50] [%clk 1:00:00] Allows Qh5. } ' +
+        '2. Nf3 $2 { [%eval #-3] [%clk 0:09:50] } 1-0 ',
+    );
+  });
+
+  it('gives back the same game when it is read again', () => {
+    const again = parsePgn(writePgn(review, () => 'A comment that goes on for a while. '.repeat(5).trim()));
+    // The text is new, and PGN clocks have no parts of a second.
+    expect(again).toEqual({ ...game, gameId: again.gameId, clocks: [598, 3600, 590] });
+  });
+
+  it('keeps a special start position, and quotes in names cannot break a tag', () => {
+    const startFen = '4k3/8/8/8/8/8/4P3/4K3 w - - 0 1';
+    const text = writePgn({ ...review, game: { ...game, startFen, white: { name: 'a"b' }, movesUci: ['e2e4'] }, moves: [moves[0]!] }, () => null);
+    expect(text).toContain(`[SetUp "1"]\n[FEN "${startFen}"]`);
+    expect(text).toContain(`[White "a'b"]`);
+    expect(parsePgn(text)).toMatchObject({ startFen, movesUci: ['e2e4'] });
   });
 });
