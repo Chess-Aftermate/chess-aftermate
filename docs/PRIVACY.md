@@ -2,6 +2,16 @@
 
 Chess Aftermate has no account, no analytics, no advertising and no server of its own.
 
+This policy is for the extension and for the page that its QR codes open. Last changed on 20 December 2026.
+
+## What the extension reads
+
+- **The game you ask it to review:** moves, clocks, result, and the names and ratings of both players.
+- **The addresses of open chess.com tabs,** to know which game is in front, and whether you may be playing at the moment. Trying moves is switched off then. It cannot see the addresses of other websites.
+- **Player names on the game's page,** only when the first way to load the game fails, to find it in the public lists of these players.
+
+It uses this for one thing: to make the review and show it to you.
+
 ## What stays on your computer
 
 - **The analysis.** Stockfish runs in your browser. No position is sent anywhere to be analysed.
@@ -26,3 +36,14 @@ A picture, a PGN, a QR code or a link is made on your computer, and only when yo
 - The page they open is the same for everyone. Browsers do not send the part of the link with the review, so the server of that page (GitHub Pages) sees that somebody visited, as with any website, but not which game.
 - The page talks to no other address, keeps no copy of the review, and forgets your place in it when you close the tab. It remembers your settings on that phone.
 - If you send the link through a messenger or mail, that service can read it like the rest of the message. Your phone's browser also keeps the link in its history.
+
+## What never happens
+
+- Nothing is sold, and nothing is given to others, whether for advertising, for credit checks or for any other purpose.
+- No person reads your data. There is no server on which anybody could.
+
+The use of information that the extension gets from chess.com follows the [Chrome Web Store User Data Policy](https://developer.chrome.com/docs/webstore/program-policies/user-data-faq), including the Limited Use requirements.
+
+## Questions
+
+Ask in [the project's issues](https://github.com/Chess-Aftermate/chess-aftermate/issues), which are public, or [in private](../SECURITY.md) when it is about a security problem. When this policy changes, the new text stands here, and the project's history shows what was changed.

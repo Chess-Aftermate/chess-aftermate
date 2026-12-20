@@ -24,6 +24,7 @@ To load a finished build instead, run `pnpm build` and load `extension/.output/c
 | `extension` | The extension and its panel |
 | `web` | The page for phones. It reuses the parts of the panel. |
 | `e2e` | Tests in a real browser |
+| `store` | Text and pictures of the Chrome Web Store listing |
 
 The [product requirements](Free%20chess%20game%20review%20extension%20PRD.md) say what each part must do. Their numbers, such as FR-6.11, are used in commits and tests.
 

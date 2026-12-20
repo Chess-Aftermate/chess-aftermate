@@ -172,4 +172,4 @@ Functions that other review extensions have and this one does not: puzzles and o
 
 - The reference set for Gate 2: 10 games to be marked by hand.
 - Lichess needs a new host permission, which is a decision for the owner.
-- The store listing: screenshots and the privacy statement.
+- The store listing is written (`store/listing.md`). It needs the owner's developer account to be submitted.

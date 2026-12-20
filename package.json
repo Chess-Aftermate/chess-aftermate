@@ -12,6 +12,7 @@
     "dev": "wxt extension",
     "build": "wxt build extension",
     "build:web": "vite build web",
+    "zip": "wxt zip extension",
     "preview:web": "vite preview web",
     "test": "vitest run",
     "test:e2e": "playwright test",
