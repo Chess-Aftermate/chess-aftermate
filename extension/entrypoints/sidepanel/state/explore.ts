@@ -1,4 +1,4 @@
-import { EXPLORE, type Searcher } from '@ogr/engine';
+import { EXPLORE, type Searcher } from '@aftermate/engine';
 import { effect } from '@preact/signals';
 import { branch, debug, mayBePlaying, ply, searchFailed, track, tried } from './store.ts';
 

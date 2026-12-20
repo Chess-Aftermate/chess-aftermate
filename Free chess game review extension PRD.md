@@ -1,10 +1,10 @@
-# Free chess game review extension: PRD
+# Chess Aftermate, a free chess game review extension: PRD
 
-Dec 18, 2026 · @revant
+Dec 18, 2026
 
 ## Overview
 
-A free Chrome extension (MV3) gives a full post-game review of a chess.com game. Stockfish runs in the user’s browser, so there is no server cost and no usage limit. The working name is **Open Game Review**. The final name must not contain “Chess.com” or imitate its branding.
+A free Chrome extension (MV3) gives a full post-game review of a chess.com game. Stockfish runs in the user’s browser, so there is no server cost and no usage limit. It is called **Chess Aftermate**. The name must not contain “Chess.com” or imitate its branding.
 
 ### Problem
 
@@ -481,7 +481,7 @@ Because Stockfish is GPL-3.0, the whole extension is released under GPL-3.0 with
 ### Repository layout
 
 ```text
-open-game-review/
+chess-aftermate/
   package.json              pnpm workspace root
   packages/
     core/                   pure TS, no DOM, no chrome.*
@@ -516,8 +516,9 @@ open-game-review/
       data/openings.json    opening names
       data/openings.bin     every position of the opening book
       pieces/               three open piece sets
-      icon/                 app icon, drawn in docs/icon.svg
+      icon/                 app icon, from logo/
   web/                      the page for phones (Vite); reuses the panel’s parts
+  logo/                     the logo as SVG and PNG, and the script that draws it
   e2e/                      Playwright specs + saved API responses
   docs/                     ARCHITECTURE.md, CLASSIFICATION.md, PRIVACY.md
 ```
@@ -529,7 +530,7 @@ WXT generates this from `wxt.config.ts`. The built `manifest.json` MUST match it
 ```json
 {
   "manifest_version": 3,
-  "name": "Open Game Review",
+  "name": "Chess Aftermate",
   "version": "0.1.0",
   "description": "Free chess game review with Stockfish, running in your browser.",
   "minimum_chrome_version": "123",
@@ -758,7 +759,7 @@ The largest risk is depending on chess.com’s undocumented endpoint; the resolv
 - [x] Does the callback endpoint answer without a logged-in session? Yes (Phase 0).
 - [x] How fast does the public API list a just-finished game? Within 7 s in the one case measured (Phase 0).
 - [x] Should the review show an “estimated game rating”? No, left out for now (tested December 2026 on 2,716 evaluated Lichess games). For rapid, an estimate from one game misses by about 270 rating points on average, against 306 for always guessing the average. Ten games bring that to about 210 (calculated, not measured). Blitz and bullet are worse.
-- [ ] Final product name. The icon and the label signs are drawn (Phase 3).
+- [x] Final product name: Chess Aftermate. Its logo is in `logo/`, and the product uses its four colours.
 
 ## Appendix: instructions for the implementing agent
 

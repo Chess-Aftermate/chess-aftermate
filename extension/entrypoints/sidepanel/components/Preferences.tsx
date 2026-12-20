@@ -1,4 +1,4 @@
-import { ENGINE_CONFIG } from '@ogr/engine';
+import { ENGINE_CONFIG } from '@aftermate/engine';
 import { saveSetting, settings, type Settings as Values } from '../../../lib/settings.ts';
 
 type Choice = 'mode' | 'orientation' | 'theme' | 'board' | 'pieces' | 'workers';
@@ -9,7 +9,7 @@ const CHOICES: { [K in Choice]: { name: string; options: [value: Values[K], text
   },
   orientation: { name: 'Side at the bottom', options: [['auto', 'Same as chess.com'], ['w', 'White'], ['b', 'Black']] },
   theme: { name: 'Theme', options: [['auto', 'Same as the browser'], ['light', 'Light'], ['dark', 'Dark']] },
-  board: { name: 'Board colours', options: [['slate', 'Slate'], ['sand', 'Sand'], ['dusk', 'Dusk']] },
+  board: { name: 'Board colours', options: [['plum', 'Plum'], ['slate', 'Slate'], ['sand', 'Sand'], ['dusk', 'Dusk']] },
   pieces: { name: 'Pieces', options: [['staunton', 'Staunton'], ['flat', 'Flat'], ['classic', 'Classic']] },
   workers: {
     name: 'Most engines at once',

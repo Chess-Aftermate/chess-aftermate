@@ -17,7 +17,7 @@ import {
   type OpeningData,
   type ReviewSummary,
   type Score,
-} from '@ogr/core';
+} from '@aftermate/core';
 import { covers } from './cache.ts';
 import { PASS_2_LIMITS, type PassBudget, type ReviewBudget } from './config.ts';
 import { pause } from './pause.ts';

@@ -1,5 +1,6 @@
 import { Chess } from 'chess.js';
 import { hashText } from './hash.ts';
+import { APP_NAME } from './name.ts';
 import { formatMove } from './notation.ts';
 import { isFinalResult } from './result.ts';
 import type { GameRecord, GameReview, MoveLabel, Player, Score } from './types.ts';
@@ -93,7 +94,7 @@ export function writePgn({ game, moves, scores, book }: GameReview, commentOn: (
     Opening: book.opening?.name,
     SetUp: game.startFen && '1',
     FEN: game.startFen,
-    Annotator: 'Open Game Review',
+    Annotator: APP_NAME,
   };
   const header = Object.entries(tags).flatMap(([name, value]) =>
     value === undefined ? [] : [`[${name} "${String(value).replace(/["\\]/g, "'")}"]`],

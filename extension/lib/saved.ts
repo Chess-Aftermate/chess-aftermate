@@ -1,5 +1,5 @@
-import { CLASSIFY_CONFIG, CRITICAL_CONFIG, hashText, REVIEW_CONFIG, type EngineLine, type GameReview } from '@ogr/core';
-import { covers, MODES, PASS_1, PASS_2, PASS_2_LIMITS, type Mode, type ResultCache } from '@ogr/engine';
+import { CLASSIFY_CONFIG, CRITICAL_CONFIG, hashText, REVIEW_CONFIG, type EngineLine, type GameReview } from '@aftermate/core';
+import { covers, MODES, PASS_1, PASS_2, PASS_2_LIMITS, type Mode, type ResultCache } from '@aftermate/engine';
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 
 /** Identifies the engine's results. Change it with the engine files. */

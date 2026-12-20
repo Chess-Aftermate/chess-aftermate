@@ -1,6 +1,7 @@
 import { createRequire } from 'node:module';
 import { dirname, join } from 'node:path';
 import { defineConfig } from 'wxt';
+import { APP_NAME } from '../packages/core/src/name.ts';
 
 const require = createRequire(import.meta.url);
 const engineDir = join(dirname(require.resolve('stockfish')), 'bin');
@@ -18,7 +19,7 @@ export default defineConfig({
     },
   },
   manifest: {
-    name: 'Open Game Review',
+    name: APP_NAME,
     description: 'Free chess game review with Stockfish, running in your browser.',
     minimum_chrome_version: '123',
     action: { default_title: 'Review this game' },

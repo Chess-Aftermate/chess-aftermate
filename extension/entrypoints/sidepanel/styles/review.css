@@ -1,10 +1,11 @@
 .bar { position: relative; flex: none; display: flex; align-items: center; justify-content: space-between; height: 48px; padding: 0 8px 0 12px; }
 .bar nav { display: flex; padding: 2px; border-radius: 99px; background: var(--fill); }
 .bar nav button { min-width: 72px; height: 30px; padding: 0 14px; border: 0; border-radius: 99px; background: none; color: var(--muted); font-weight: 600; transition: background-color 0.15s, color 0.15s; }
-.bar nav button[aria-current] { background: light-dark(#ffffff, #454b58); color: var(--text); box-shadow: 0 1px 4px #0000001f; }
+.bar nav button[aria-current] { background: light-dark(#ffffff, #54475e); color: var(--text); box-shadow: 0 1px 4px #0000001f; }
+.logo svg { display: block; height: 26px; }
 .bar .tools { display: flex; margin-left: auto; }
 .progress { position: absolute; inset: auto 0 -1px; height: 2px; overflow: hidden; }
-.progress span { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transition: transform 0.25s linear; }
+.progress span { position: absolute; inset: 0; background: var(--red); transform-origin: left; transition: transform 0.25s linear; }
 
 @media (max-width: 345px) {
   .bar nav button { min-width: 0; padding-inline: 9px; }
@@ -14,7 +15,7 @@
   .bar { flex-wrap: wrap; height: auto; padding-block: 4px; }
 }
 
-.offer { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px var(--pad); background: var(--tint); }
+.offer { flex: none; display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 6px var(--pad); background: var(--fill); }
 
 .review { flex: 1; min-height: 0; overflow: hidden auto; container-type: size; }
 .layout {
@@ -56,7 +57,7 @@
 .rating { color: var(--muted); }
 .taken { flex: 1; display: flex; align-items: center; min-width: 0; overflow: hidden; color: var(--muted); font-size: 12px; }
 /* The rim keeps black pieces visible on a dark panel. */
-.taken img { width: 15px; height: 15px; margin-right: 1px; filter: drop-shadow(0 0 0.7px light-dark(#0000, #dfe5ec)); }
+.taken img { width: 15px; height: 15px; margin-right: 1px; filter: drop-shadow(0 0 0.7px light-dark(#0000, #f3e8db)); }
 .taken img.same { margin-left: -8px; }
 .taken span { margin-left: 4px; }
 .clock { min-width: 46px; padding: 1px 8px; border-radius: 99px; color: var(--muted); text-align: center; }
@@ -66,11 +67,11 @@
 .graph > svg { display: block; width: 100%; height: 100%; border-radius: inherit; }
 .graph .white-share { fill: var(--side-white); }
 .graph .black-share { fill: var(--side-black); }
-.graph > svg line { stroke: #8b919c; stroke-width: 1; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
+.graph > svg line { stroke: #998a95; stroke-width: 1; stroke-dasharray: 2 3; vector-effect: non-scaling-stroke; }
 .graph::after { content: ''; position: absolute; inset: 0; border-radius: inherit; box-shadow: inset 0 0 0 1px var(--line); pointer-events: none; }
 .graph .cursor, .graph .crosshair { position: absolute; inset-block: 0; width: 2px; translate: -50% 0; background: var(--accent); pointer-events: none; }
-.graph .cursor { inset-block: -3px; border-radius: 2px; background: light-dark(#2971a7, #58b4e0); }
-.graph .crosshair { width: 1px; background: #8b919c; }
+.graph .cursor { inset-block: -3px; border-radius: 2px; background: var(--red); }
+.graph .crosshair { width: 1px; background: #998a95; }
 .dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; z-index: 1; translate: -50% -50%; background: var(--label); box-shadow: 0 0 0 1.5px #fff; pointer-events: none; }
 .tooltip { position: absolute; bottom: calc(100% + 6px); z-index: 2; display: flex; align-items: center; gap: 6px; padding: 5px 11px; border-radius: 99px; background: var(--card); box-shadow: var(--shadow); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; pointer-events: none; }
 
@@ -91,14 +92,14 @@
 
 .line { display: flex; flex-wrap: wrap; gap: 2px; margin-left: -5px; }
 .line button { padding: 2px 6px; border: 0; border-radius: 99px; background: none; }
-.line button[aria-current] { background: var(--press); color: var(--on-press); }
+.line button[aria-current] { background: var(--picked); color: var(--on-picked); }
 
 .move-list { position: relative; min-height: 0; margin-top: var(--space); overflow-y: auto; scrollbar-width: thin; }
 .move-list li { display: grid; grid-template-columns: 26px 1fr 1fr; align-items: center; height: 28px; }
 .move-list .number { color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; }
 .move-list button { display: flex; align-items: center; gap: 7px; height: 26px; min-width: 0; padding: 0 9px 0 5px; border: 0; border-radius: 99px; background: none; text-align: left; }
 .move-list .spent { margin-left: auto; color: var(--muted); font-size: 11px; font-variant-numeric: tabular-nums; }
-.move-list button[aria-current] { background: var(--press); color: var(--on-press); font-weight: 600; }
+.move-list button[aria-current] { background: var(--picked); color: var(--on-picked); font-weight: 600; }
 .move-list button[aria-current] .spent { color: inherit; opacity: 0.8; font-weight: 400; }
 /* Labels that do not ask for attention are only tinted. */
 .move-list button:not(.notable, [aria-current]) .label-icon {
@@ -115,7 +116,7 @@
 .tour .icon-button .icon { width: 15px; height: 15px; stroke-width: 2.4; }
 .tour ol { position: relative; display: flex; flex-wrap: wrap; align-content: start; gap: 6px; min-height: 0; padding-block: 4px 2px; overflow-y: auto; scrollbar-width: thin; }
 .tour li button { display: flex; align-items: center; gap: 7px; height: 30px; padding: 0 12px 0 7px; border: 0; border-radius: 99px; background: var(--card); font-weight: 500; white-space: nowrap; }
-.tour li button[aria-current] { background: var(--press); color: var(--on-press); font-weight: 600; }
+.tour li button[aria-current] { background: var(--picked); color: var(--on-picked); font-weight: 600; }
 @container (not ((min-width: 700px) or ((min-width: 540px) and (min-aspect-ratio: 3/2)))) and (max-height: 720px) {
   .tour { flex-direction: row; align-items: center; gap: 8px; }
   .tour header { order: 1; }
@@ -126,7 +127,7 @@
 
 .dock { display: flex; align-items: center; gap: 6px; margin-inline: 0 !important; padding: 0 var(--pad); }
 .dock .icon-button { height: 38px; }
-.dock .icon-button.wide { flex: 1; background: var(--tint); }
+.dock .icon-button.wide { flex: 1; background: var(--fill); }
 .dock .icon-button.wide .icon { width: 22px; height: 22px; stroke-width: 2.4; }
 .dock button:not(.icon-button) { flex: 1; min-height: 40px !important; }
 .dock button.primary { flex: 1.5; }
@@ -134,7 +135,7 @@
 @media (hover: hover) and (pointer: fine) {
   :is(.move-list, .line) button:hover:not([aria-current]) { background: var(--fill); }
   .bar nav button:hover { color: var(--text); }
-  .dock .icon-button.wide:hover:not(:disabled) { background: var(--tint-strong); }
+  .dock .icon-button.wide:hover:not(:disabled) { background: var(--fill-strong); }
 }
 
 @container (max-width: 345px) {

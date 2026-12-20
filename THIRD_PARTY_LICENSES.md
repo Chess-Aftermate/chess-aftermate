@@ -1,6 +1,6 @@
 # Third-party licences
 
-Open Game Review is released under GPL-3.0. It includes the work below.
+Chess Aftermate is released under GPL-3.0. It includes the work below.
 
 ## Stockfish.js (Stockfish 19, lite)
 

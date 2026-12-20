@@ -1,4 +1,4 @@
-import { packReview, packToFit, type PackView } from '@ogr/core';
+import { packReview, packToFit, type PackView } from '@aftermate/core';
 import { useSignal } from '@preact/signals';
 import { useEffect, useLayoutEffect, useRef } from 'preact/hooks';
 import { linkTo, maxDigits } from '../../../lib/phone.ts';

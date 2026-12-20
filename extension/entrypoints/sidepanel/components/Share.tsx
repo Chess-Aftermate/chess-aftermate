@@ -1,4 +1,4 @@
-import { MOVE_LABELS, tellStory, writePgn, type GameReview } from '@ogr/core';
+import { MOVE_LABELS, tellStory, writePgn, type GameReview } from '@aftermate/core';
 import { useSignal } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
 import { CARD_SIZE, drawCard, type Card } from '../../../lib/card.ts';
@@ -6,6 +6,7 @@ import { bottom, currentReview, explanationOf, game, moves, NOTABLE, ply, positi
 import { pieceUrl } from './Board.tsx';
 import { TextButton } from './Icon.tsx';
 import { LABEL_NAMES, LABEL_PATHS, SOLID } from './LabelIcon.tsx';
+import { logoIn } from './Logo.tsx';
 
 const signs = Object.fromEntries(
   MOVE_LABELS.map((label) => [label, { path: LABEL_PATHS[label], isSolid: SOLID.includes(label), name: LABEL_NAMES[label] }]),
@@ -39,6 +40,7 @@ function cardOf(review: GameReview, hasNames: boolean): Card {
     pieceUrl,
     colour: colourOf,
     signs,
+    logo: logoIn,
   };
 }
 

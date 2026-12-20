@@ -1,4 +1,4 @@
-# Taking part in Chess AfterMate
+# Taking part in Chess Aftermate
 
 Thank you for helping. Small changes can go straight to a pull request. For anything bigger, open an issue first, so that nobody works in vain.
 

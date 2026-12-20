@@ -1,4 +1,4 @@
-import { bookOf, PackError, unpackReview, type PackProblem } from '@ogr/core';
+import { bookOf, PackError, unpackReview, type PackProblem } from '@aftermate/core';
 import { effect, signal } from '@preact/signals';
 import { fetchOpenings } from '../../extension/lib/openings.ts';
 import { loadSettings, type SettingsStorage } from '../../extension/lib/settings.ts';

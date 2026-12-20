@@ -1,4 +1,4 @@
-import type { MoveLabel } from '@ogr/core';
+import type { MoveLabel } from '@aftermate/core';
 
 export const LABEL_NAMES: Record<MoveLabel, string> = {
   brilliant: 'Brilliant',

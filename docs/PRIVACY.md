@@ -1,6 +1,6 @@
 # Privacy
 
-Open Game Review has no account, no analytics, no advertising and no server of its own.
+Chess Aftermate has no account, no analytics, no advertising and no server of its own.
 
 ## What stays on your computer
 

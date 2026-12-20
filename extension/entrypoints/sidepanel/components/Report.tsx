@@ -1,4 +1,4 @@
-import { firstSentence, formatMove, MOVE_LABELS, PHASES, SIDE_NAME, tellStory, type MoveLabel, type MoveReview, type Phase, type Player, type Score, type Side } from '@ogr/core';
+import { firstSentence, formatMove, MOVE_LABELS, PHASES, SIDE_NAME, tellStory, type MoveLabel, type MoveReview, type Phase, type Player, type Score, type Side } from '@aftermate/core';
 import { useComputed } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { formatResult, formatTimeControl, plural } from '../../../lib/format.ts';

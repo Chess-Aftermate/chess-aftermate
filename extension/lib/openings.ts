@@ -1,4 +1,4 @@
-import { unpackOpenings, type OpeningData } from '@ogr/core';
+import { unpackOpenings, type OpeningData } from '@aftermate/core';
 
 /** The opening book that comes with the extension, and with the page. */
 export async function fetchOpenings(): Promise<OpeningData> {

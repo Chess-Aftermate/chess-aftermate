@@ -57,34 +57,36 @@ The old panel was one long column: summary, board, graph, text, moves. The board
 - **Nothing moves while stepping.** Every part of the Moves page has a fixed place, and the text about a move always takes the same height.
 - **It fits from 320 px wide to a full window.** Short panels put the moves in one line and then leave out the graph. From 700 px wide, the board stays beside the report or the moves.
 - **The game in one or two sentences** at the top of the report, with the decisive move as a link.
-- **Light and dark**, three board colours, three sets of pieces.
+- **Light and dark**, four board colours, three sets of pieces.
 
 ### Colours
 
-Pages are a quiet grey, cards lie on them, and everything that can be pressed is one blue. Only the labels have colours of their own. They are softer than in the first version of this panel and further apart: Good and Forced used to be almost the same grey, and Best and Excellent almost the same green. Contrast, where WCAG 2.2 AA asks for 4.5 for text and 3 for signs:
+The colours are those of the logo: ink `#1D1522` on ivory `#FFF4E6`, or the other way round in the dark theme. Red is kept for what leads on, which is the main button, links, progress and the mark in the graph, because Blunder is red as well. The main button is a step darker than the logo's red, `#C93620`, so that its words can be read. Links use the logo's dark red `#A82A17`, and a light one in the dark theme. Contrast, where WCAG 2.2 AA asks for 4.5 for text and 3 for signs:
 
 | | Light | Dark |
 | --- | --- | --- |
-| Text on the page, on a card, on a filled part | 14.8, 16.3, 13.8 | 16.4, 14.5, 11.9 |
-| Quiet text on the same | 5.3, 5.8, 4.9 | 8.0, 7.1, 5.8 |
-| Blue on the page, on a card, on a blue button | 5.4, 6.0, 5.0 | 9.5, 8.3, 6.4 |
-| Text on the main button | 5.2 | 5.2 |
+| Text on the page, on a card, on a button | 16.3, 17.6, 15.0 | 16.3, 14.6, 11.8 |
+| Quiet text on the same | 5.7, 6.1, 5.2 | 8.0, 7.1, 5.8 |
+| Links on the same | 6.4, 6.9, 5.9 | 8.3, 7.4, 6.0 |
+| Text on the main button | 4.8 | 4.8 |
+
+The labels are softer than in the first version of this panel and further apart: Good and Forced used to be almost the same grey, and Best and Excellent almost the same green.
 
 | Label | Colour | Light page, card | Dark page, card | White sign on it |
 | --- | --- | --- | --- | --- |
-| Brilliant | `#149483` | 3.4, 3.8 | 5.0, 4.4 | 3.8 |
-| Great | `#5f83d4` | 3.4, 3.7 | 5.1, 4.5 | 3.7 |
-| Best | `#3f8449` | 4.1, 4.6 | 4.1, 3.6 | 4.6 |
-| Excellent | `#739266` | 3.2, 3.5 | 5.4, 4.7 | 3.5 |
-| Good | `#507793` | 4.3, 4.8 | 3.9, 3.5 | 4.8 |
-| Book | `#8d6955` | 4.4, 4.9 | 3.8, 3.4 | 4.9 |
-| Inaccuracy | `#998528` | 3.3, 3.7 | 5.1, 4.5 | 3.7 |
-| Mistake | `#be7c1c` | 3.1, 3.4 | 5.4, 4.8 | 3.4 |
-| Miss | `#984b9f` | 5.0, 5.5 | 3.4, 3.0 | 5.5 |
-| Blunder | `#ba3e3e` | 5.0, 5.5 | 3.4, 3.0 | 5.5 |
-| Forced | `#7c7f86` | 3.6, 4.0 | 4.7, 4.1 | 4.0 |
+| Brilliant | `#149483` | 3.5, 3.7 | 4.7, 4.2 | 3.8 |
+| Great | `#5f83d4` | 3.4, 3.7 | 4.8, 4.3 | 3.7 |
+| Best | `#3f8449` | 4.2, 4.5 | 3.9, 3.5 | 4.6 |
+| Excellent | `#739266` | 3.2, 3.5 | 5.1, 4.5 | 3.5 |
+| Good | `#507793` | 4.4, 4.7 | 3.7, 3.3 | 4.8 |
+| Book | `#8d6955` | 4.5, 4.9 | 3.6, 3.2 | 4.9 |
+| Inaccuracy | `#998528` | 3.4, 3.6 | 4.9, 4.3 | 3.7 |
+| Mistake | `#be7c1c` | 3.2, 3.4 | 5.1, 4.6 | 3.4 |
+| Miss | `#9c4ea1` | 4.8, 5.2 | 3.4, 3.0 | 5.2 |
+| Blunder | `#c43d45` | 4.7, 5.1 | 3.5, 3.1 | 5.1 |
+| Forced | `#7c7f86` | 3.7, 4.0 | 4.4, 3.9 | 4.0 |
 
-The five colours that mark moves in the graph stay apart for everybody: the smallest difference is 15.2 in OKLab x 100 with full colour vision, where 15 is the target, and 8.9 for red-green colour blindness, where 8 is. With the rarer blue-yellow kind, the teal of Brilliant and the blue of Great come close. Every label also has its own sign and its name in text.
+The five colours that mark moves in the graph stay apart for everybody: the smallest difference is 15.3 in OKLab x 100 with full colour vision, where 15 is the target, and 8.3 for red-green colour blindness, where 8 is. With the rarer blue-yellow kind, the teal of Brilliant and the blue of Great come close. Every label also has its own sign and its name in text.
 
 ### The second look
 
@@ -92,7 +94,7 @@ After trying it, the owner found the panel cluttered and its icons cheap. What c
 
 - **Fewer things at once.** The header had five buttons and has two, with the rest in a "More" menu. Accuracy is shown once, not three times. What can be done with a finished review stands at the end of the report as a list.
 - **The types of move come right after the accuracy, and lead to the board.** A click on "3 mistakes" opens the first of them, lists only those three, and the dock goes from one to the next (FR-6.5).
-- **New signs and icons,** all drawn for this project on one grid with the same line and round ends. Signs are rounded squares with a soft light from above, in the panel, on the board, in the shared picture and in the app's icon.
+- **New signs and icons,** all drawn for this project on one grid with the same line and round ends. Signs are rounded squares with a soft light from above, in the panel, on the board and in the shared picture.
 - **Buttons are round and filled,** not outlined, and react at once when pressed.
 
 ## 5. A board of our own
@@ -170,5 +172,5 @@ Functions that other review extensions have and this one does not: puzzles and o
 
 - The reference set for Gate 2: 10 games to be marked by hand.
 - Lichess needs a new host permission, which is a decision for the owner.
-- The store listing: the product's name, screenshots, privacy statement, and a public address for the source.
+- The store listing: screenshots, privacy statement, and a public address for the source.
 - The public address of the page for phones. `.github/workflows/pages.yml` publishes it with every push to `main`, once the project is on GitHub. Until the address is set in `extension/lib/phone.ts`, the button is hidden.

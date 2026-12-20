@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="logo/svg/logo-horizontal-on-dark.svg">
-    <img src="logo/svg/logo-horizontal.svg" alt="Chess AfterMate" height="72">
+    <img src="logo/svg/logo-horizontal.svg" alt="Chess Aftermate" height="72">
   </picture>
 </p>
 
@@ -9,7 +9,7 @@
 
 <p align="center"><img src="docs/images/panel.png" alt="The report of a game, and a mistake on the board with the better move" width="720"></p>
 
-Chess AfterMate is a Chrome extension. It opens beside a finished game, runs [Stockfish](https://stockfishchess.org/) in your browser and tells you what happened. There is no account, no limit and no server.
+Chess Aftermate is a Chrome extension. It opens beside a finished game, runs [Stockfish](https://stockfishchess.org/) in your browser and tells you what happened. There is no account, no limit and no server.
 
 ## What it does
 
@@ -42,4 +42,4 @@ Bug reports, ideas and code are welcome. [CONTRIBUTING.md](CONTRIBUTING.md) says
 
 [GPL-3.0](LICENSE). The engine, the chess pieces and the opening data are the work of others: [credits and licences](THIRD_PARTY_LICENSES.md).
 
-Chess AfterMate is an independent project. It is not connected with or endorsed by chess.com.
+Chess Aftermate is an independent project. It is not connected with or endorsed by chess.com.

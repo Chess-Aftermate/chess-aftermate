@@ -1,4 +1,4 @@
-import { ENGINE_CONFIG, MODES, type Mode } from '@ogr/engine';
+import { ENGINE_CONFIG, MODES, type Mode } from '@aftermate/engine';
 import { signal } from '@preact/signals';
 
 /** Each setting's choices, the default first (FR-8). */
@@ -6,7 +6,7 @@ const CHOICES = {
   mode: ['standard', ...Object.keys(MODES).filter((mode) => mode !== 'standard')] as Mode[],
   orientation: ['auto', 'w', 'b'],
   theme: ['auto', 'light', 'dark'],
-  board: ['slate', 'sand', 'dusk'],
+  board: ['plum', 'slate', 'sand', 'dusk'],
   pieces: ['staunton', 'flat', 'classic'],
   workers: Array.from({ length: ENGINE_CONFIG.maxWorkers }, (_, i) => ENGINE_CONFIG.maxWorkers - i),
   bestArrow: [true, false],
@@ -18,7 +18,7 @@ export interface Settings {
   mode: Mode;
   orientation: 'auto' | 'w' | 'b';
   theme: 'auto' | 'light' | 'dark';
-  board: 'slate' | 'sand' | 'dusk';
+  board: 'plum' | 'slate' | 'sand' | 'dusk';
   pieces: 'staunton' | 'flat' | 'classic';
   workers: number;
   bestArrow: boolean;

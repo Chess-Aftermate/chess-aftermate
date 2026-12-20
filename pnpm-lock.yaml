@@ -227,13 +227,13 @@ importers:
 
   extension:
     dependencies:
-      '@ogr/adapters':
+      '@aftermate/adapters':
         specifier: workspace:*
         version: link:../packages/adapters
-      '@ogr/core':
+      '@aftermate/core':
         specifier: workspace:*
         version: link:../packages/core
-      '@ogr/engine':
+      '@aftermate/engine':
         specifier: workspace:*
         version: link:../packages/engine
       '@preact/signals':
@@ -254,7 +254,7 @@ importers:
 
   packages/adapters:
     dependencies:
-      '@ogr/core':
+      '@aftermate/core':
         specifier: workspace:*
         version: link:../core
       chess.js:
@@ -272,16 +272,16 @@ importers:
 
   packages/engine:
     dependencies:
-      '@ogr/core':
+      '@aftermate/core':
         specifier: workspace:*
         version: link:../core
 
   web:
     dependencies:
-      '@ogr/core':
+      '@aftermate/core':
         specifier: workspace:*
         version: link:../packages/core
-      '@ogr/engine':
+      '@aftermate/engine':
         specifier: workspace:*
         version: link:../packages/engine
       '@preact/signals':

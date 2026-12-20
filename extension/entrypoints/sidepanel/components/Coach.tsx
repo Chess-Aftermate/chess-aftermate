@@ -1,4 +1,4 @@
-import { formatMove, playLine, REVIEW_CONFIG, SIDE_NAME, type MoveReview } from '@ogr/core';
+import { formatMove, playLine, REVIEW_CONFIG, SIDE_NAME, type MoveReview } from '@aftermate/core';
 import type { ComponentChildren } from 'preact';
 import { useEffect } from 'preact/hooks';
 import { formatClock, formatSpent } from '../../../lib/format.ts';

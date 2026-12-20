@@ -1,5 +1,5 @@
-import { CHESSCOM } from '@ogr/adapters/config';
-import { parseGameUrl } from '@ogr/adapters/url';
+import { CHESSCOM } from '@aftermate/adapters/config';
+import { parseGameUrl } from '@aftermate/adapters/url';
 import { defineContentScript } from 'wxt/utils/define-content-script';
 import { OPEN_REVIEW, READ_USERNAMES } from '../lib/messages.ts';
 import { addReviewButton } from '../lib/review-button.ts';

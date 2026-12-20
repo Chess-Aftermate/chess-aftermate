@@ -1,5 +1,5 @@
 {
-  "name": "@ogr/engine",
+  "name": "@aftermate/engine",
   "version": "0.1.0",
   "private": true,
   "license": "GPL-3.0-only",
@@ -8,6 +8,6 @@
     ".": "./src/index.ts"
   },
   "dependencies": {
-    "@ogr/core": "workspace:*"
+    "@aftermate/core": "workspace:*"
   }
 }

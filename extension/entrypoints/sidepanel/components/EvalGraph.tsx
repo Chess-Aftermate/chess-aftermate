@@ -1,4 +1,4 @@
-import { formatMove, winPercent } from '@ogr/core';
+import { formatMove, winPercent } from '@aftermate/core';
 import { useSignal } from '@preact/signals';
 import { formatScore } from '../../../lib/format.ts';
 import { branch, goTo, isProvisional, lastPly, moves, NOTABLE, ply, positions, scores } from '../state/store.ts';

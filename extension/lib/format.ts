@@ -1,4 +1,4 @@
-import type { Score } from '@ogr/core';
+import type { Score } from '@aftermate/core';
 
 /** `600` becomes `10+0`, `180+2` becomes `3+2`, `30` becomes `0:30`. */
 export function formatTimeControl(value: string): string {

@@ -1,4 +1,4 @@
-import { positionsFromUci } from '@ogr/core';
+import { positionsFromUci } from '@aftermate/core';
 import { describe, expect, it } from 'vitest';
 import { countMoved, nameOf, placePieces, squareOf, turned, type Placed } from '../lib/pieces.ts';
 

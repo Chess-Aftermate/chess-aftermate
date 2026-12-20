@@ -1,4 +1,4 @@
-import { PIECE_NAME, SIDE_NAME, type PieceType } from '@ogr/core';
+import { PIECE_NAME, SIDE_NAME, type PieceType } from '@aftermate/core';
 import { useComputed, useSignal, useSignalEffect, type Signal } from '@preact/signals';
 import { Chess, type Move, type Square } from 'chess.js';
 import { useEffect, useRef } from 'preact/hooks';

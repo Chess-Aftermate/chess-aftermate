@@ -8,6 +8,7 @@ export * from './hash.ts';
 export * from './ideas.ts';
 export * from './lesson.ts';
 export * from './material.ts';
+export * from './name.ts';
 export * from './notation.ts';
 export * from './openings.ts';
 export * from './pack.ts';

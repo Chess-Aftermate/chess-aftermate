@@ -1,4 +1,4 @@
-import { decodeTcn, isFinalResult, parsePgn, PgnError, type GameRecord, type GameSource } from '@ogr/core';
+import { decodeTcn, isFinalResult, parsePgn, PgnError, type GameRecord, type GameSource } from '@aftermate/core';
 import { FetchError, type HttpClient } from '../http.ts';
 import { CHESSCOM, SEARCH } from './config.ts';
 import { callbackSchema, publicGameSchema, type CallbackResponse } from './schemas.ts';

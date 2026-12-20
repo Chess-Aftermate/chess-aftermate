@@ -1,13 +1,13 @@
 {
-  "name": "@ogr/extension",
+  "name": "@aftermate/extension",
   "version": "0.1.0",
   "private": true,
   "license": "GPL-3.0-only",
   "type": "module",
   "dependencies": {
-    "@ogr/adapters": "workspace:*",
-    "@ogr/core": "workspace:*",
-    "@ogr/engine": "workspace:*",
+    "@aftermate/adapters": "workspace:*",
+    "@aftermate/core": "workspace:*",
+    "@aftermate/engine": "workspace:*",
     "@preact/signals": "2.12.0",
     "chess.js": "1.4.0",
     "idb": "8.0.4",

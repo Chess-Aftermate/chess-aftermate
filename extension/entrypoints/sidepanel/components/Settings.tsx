@@ -1,3 +1,4 @@
+import { APP_NAME } from '@aftermate/core';
 import { useSignal } from '@preact/signals';
 import { forgetSaved } from '../state/controller.ts';
 import { DebugButton } from './Messages.tsx';
@@ -39,7 +40,7 @@ export function Settings() {
       </div>
       <h3>About</h3>
       <p class="facts">
-        Open Game Review {chrome.runtime.getManifest().version}, free software under the GNU GPL 3. The engine is Stockfish.{' '}
+        {APP_NAME} {chrome.runtime.getManifest().version}, free software under the GNU GPL 3. The engine is Stockfish.{' '}
         <a href="/THIRD_PARTY_LICENSES.md" target="_blank">
           Credits and licences
         </a>

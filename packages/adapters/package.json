@@ -1,5 +1,5 @@
 {
-  "name": "@ogr/adapters",
+  "name": "@aftermate/adapters",
   "version": "0.1.0",
   "private": true,
   "license": "GPL-3.0-only",
@@ -10,7 +10,7 @@
     "./url": "./src/chesscom/url.ts"
   },
   "dependencies": {
-    "@ogr/core": "workspace:*",
+    "@aftermate/core": "workspace:*",
     "chess.js": "1.4.0",
     "zod": "4.6.7"
   }

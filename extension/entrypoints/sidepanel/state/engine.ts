@@ -1,4 +1,4 @@
-import { EngineKeeper, EnginePool, webTransport, withCache, workerCount } from '@ogr/engine';
+import { EngineKeeper, EnginePool, webTransport, withCache, workerCount } from '@aftermate/engine';
 import { positionCache } from '../../../lib/saved.ts';
 import { settings } from '../../../lib/settings.ts';
 import { debug } from './store.ts';

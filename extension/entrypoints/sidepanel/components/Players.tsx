@@ -1,4 +1,4 @@
-import { Board, other, SIDE_NAME, takenBy, winPercent, type Side } from '@ogr/core';
+import { Board, other, SIDE_NAME, takenBy, winPercent, type Side } from '@aftermate/core';
 import { formatClock, formatResult, formatScore } from '../../../lib/format.ts';
 import { bottom, clockOf, game, isAway, lastPly, ply, positions, score, shown } from '../state/store.ts';
 import { pieceUrl } from './Board.tsx';

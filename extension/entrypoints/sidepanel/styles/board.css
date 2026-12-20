@@ -1,3 +1,4 @@
+.board-plum { --square-light: #f6ead9; --square-dark: #a58c97; --square-ink: #3d2d38; }
 .board-slate { --square-light: #e9e5da; --square-dark: #8ea3ad; --square-ink: #38474f; }
 .board-sand { --square-light: #f1e6cf; --square-dark: #bd9a73; --square-ink: #54391c; }
 .board-dusk { --square-light: #dcd8e6; --square-dark: #8f86ab; --square-ink: #352c4f; }
@@ -46,7 +47,7 @@
 .badge { position: absolute; width: 6.2%; min-width: 20px; aspect-ratio: 1; border-radius: 31%; translate: -50% -50%; background: #fff; box-shadow: 0 0 0 1.5px #fff, 0 2px 5px #0004; pointer-events: none; }
 .badge .label-icon { width: 100%; height: 100%; }
 
-.board-note { position: absolute; inset: auto 8px 8px; padding: 8px 10px; border-radius: 10px; background: #1b2029e6; color: #fff; font-size: 12px; text-align: center; }
+.board-note { position: absolute; inset: auto 8px 8px; padding: 8px 10px; border-radius: 10px; background: #1d1522e6; color: var(--ivory); font-size: 12px; text-align: center; }
 
 .promotion { position: absolute; inset: 0; background: #0006; }
 .promotion > div { position: absolute; display: flex; flex-direction: column; width: 12.5%; }

@@ -1,4 +1,4 @@
-import { formatMove, SIDE_NAME } from '@ogr/core';
+import { formatMove, SIDE_NAME } from '@aftermate/core';
 import { useComputed, useSignalEffect } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
 import { formatSpent } from '../../../lib/format.ts';

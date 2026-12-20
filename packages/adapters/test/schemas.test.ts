@@ -1,5 +1,5 @@
 import { readdirSync, readFileSync } from 'node:fs';
-import { decodeTcn, isFinalResult, parsePgn } from '@ogr/core';
+import { decodeTcn, isFinalResult, parsePgn } from '@aftermate/core';
 import { describe, expect, it } from 'vitest';
 import { callbackSchema, publicGameSchema } from '../src/index.ts';
 

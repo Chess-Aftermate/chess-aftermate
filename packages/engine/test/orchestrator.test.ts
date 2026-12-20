@@ -1,4 +1,4 @@
-import { packOpenings, parsePgn, unpackOpenings, type GameRecord, type Score } from '@ogr/core';
+import { packOpenings, parsePgn, unpackOpenings, type GameRecord, type Score } from '@aftermate/core';
 import { describe, expect, it, vi } from 'vitest';
 import {
   EnginePool,

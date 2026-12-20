@@ -2,21 +2,21 @@
 const STYLE = `
   :host { all: initial; position: fixed; right: 16px; bottom: 16px; z-index: 2147483000; }
   :host([hidden]) { display: none; }
-  div { display: flex; overflow: hidden; border-radius: 99px; background: #2971a7 linear-gradient(#ffffff26, #ffffff00); color: #fff; box-shadow: 0 1px 3px #00000040, 0 8px 24px #00000059; }
+  div { display: flex; overflow: hidden; border-radius: 99px; background: #c93620 linear-gradient(#ffffff1f, #ffffff00 45%); color: #fff4e6; box-shadow: 0 1px 3px #00000040, 0 8px 24px #00000059; }
   button { all: unset; box-sizing: border-box; display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 10px 0 14px; font: 600 13px/1 system-ui, sans-serif; cursor: pointer; transition: background-color 0.15s; }
   button:hover { background: #ffffff1f; }
-  button:focus-visible { outline: 2px solid #fff; outline-offset: -4px; border-radius: 99px; }
+  button:focus-visible { outline: 2px solid #fff4e6; outline-offset: -4px; border-radius: 99px; }
   svg { width: 20px; height: 20px; }
   .close { padding: 0 13px 0 8px; }
   .close svg { width: 16px; height: 16px; opacity: 0.8; }
 `;
-/** A pawn with a review mark, as in the extension's icon. */
-const PAWN = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#fff" d="M9.7 2.8a3.6 3.6 0 0 1 2.2 6.4c.5.1.9.5.9 1 0 .6-.5 1-1.1 1h-.2c.2 2.3 1 3.9 2.6 5.2 1 .2 1.7.9 1.7 1.9v.8c0 .6-.5 1.1-1.1 1.1h-10c-.6 0-1.1-.5-1.1-1.1v-.8c0-1 .7-1.7 1.7-1.9 1.6-1.3 2.4-2.9 2.6-5.2h-.2c-.6 0-1.1-.4-1.1-1 0-.5.4-.9.9-1a3.6 3.6 0 0 1 2.2-6.4z"/><rect x="11.4" y="10.6" width="11.2" height="11.2" rx="3.7" fill="#2971a7"/><rect x="12.5" y="11.7" width="9" height="9" rx="2.9" fill="#5fb287"/><path d="M14.9 16.4l1.6 1.6 2.9-3.2" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+/** The falling king of the logo, in its simple form for small sizes (logo/svg/icon-small.svg). */
+const KING = `<svg viewBox="20 20 216 216" aria-hidden="true"><path transform="translate(126 130) rotate(40) scale(1.22) translate(-50 -83)" fill="#fff4e6" d="M40 0h20v15h19v19H60v18H40V34H21V15h19zM17 58Q50 40 83 58Q88 61 86 67L72 104Q74 124 84 134H90Q97 134 97 141V159Q97 166 90 166H10Q3 166 3 159V141Q3 134 10 134H16Q26 124 28 104L14 67Q12 61 17 58Z"/></svg>`;
 const CROSS = `<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 5.5l9 9M14.5 5.5l-9 9" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>`;
 
 /** A small button in the corner of the page, kept apart from the site's own styles. */
 export function addReviewButton(onClick: () => void): { show: (visible: boolean) => void } {
-  const host = document.createElement('open-game-review');
+  const host = document.createElement('chess-aftermate');
   const root = host.attachShadow({ mode: 'open' });
   const style = document.createElement('style');
   style.textContent = STYLE;
@@ -31,7 +31,7 @@ export function addReviewButton(onClick: () => void): { show: (visible: boolean)
   close.className = 'close';
   close.setAttribute('aria-label', 'Hide this button');
   const box = document.createElement('div');
-  box.append(make(PAWN, 'Open review', onClick), close);
+  box.append(make(KING, 'Open review', onClick), close);
   root.append(style, box);
   host.hidden = true;
   document.body.append(host);

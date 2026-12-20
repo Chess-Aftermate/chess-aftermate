@@ -1,4 +1,4 @@
-import type { EngineLine } from '@ogr/core';
+import type { EngineLine } from '@aftermate/core';
 import { ENGINE_CONFIG } from './config.ts';
 
 export interface SearchRequest {

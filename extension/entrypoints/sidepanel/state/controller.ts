@@ -1,6 +1,6 @@
-import { createHttpClient, mayBePlaying, parseGameUrl, ResolveError, resolveChessComGame, type GameRef } from '@ogr/adapters';
-import { parsePgn, PgnError, type GameRecord, type OpeningData } from '@ogr/core';
-import { measureSpeed, median, reviewBudget, reviewGame, ReviewError, type Mode, type ReviewEvent } from '@ogr/engine';
+import { createHttpClient, mayBePlaying, parseGameUrl, ResolveError, resolveChessComGame, type GameRef } from '@aftermate/adapters';
+import { parsePgn, PgnError, type GameRecord, type OpeningData } from '@aftermate/core';
+import { measureSpeed, median, reviewBudget, reviewGame, ReviewError, type Mode, type ReviewEvent } from '@aftermate/engine';
 import { batch, effect, signal, untracked } from '@preact/signals';
 import { OPEN_REVIEW, READ_USERNAMES } from '../../../lib/messages.ts';
 import { clearSaved, findReview, saveReview, type SavedReview } from '../../../lib/saved.ts';

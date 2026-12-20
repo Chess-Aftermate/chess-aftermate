@@ -1,4 +1,4 @@
-import type { MoveLabel } from '@ogr/core';
+import type { MoveLabel } from '@aftermate/core';
 import { batch, computed, effect, signal, untracked } from '@preact/signals';
 import { bottom, branch, currentMove, leaveWith, mayBePlaying, moves, ply, practice, tab, tour, tryMove, type Practice } from './store.ts';
 

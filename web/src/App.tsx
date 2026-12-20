@@ -1,3 +1,4 @@
+import { APP_NAME } from '@aftermate/core';
 import { Bar } from '../../extension/entrypoints/sidepanel/components/Bar.tsx';
 import { IconButton, TextButton } from '../../extension/entrypoints/sidepanel/components/Icon.tsx';
 import { Popover } from '../../extension/entrypoints/sidepanel/components/Popover.tsx';
@@ -30,7 +31,7 @@ export function App() {
 const MESSAGES = {
   none: {
     title: 'A chess review for your phone',
-    text: 'Reviews are made by the Open Game Review extension in Chrome. Choose “Continue on phone” in a finished report, then scan the code.',
+    text: `Reviews are made by the ${APP_NAME} extension in Chrome. Choose “Continue on phone” in a finished report, then scan the code.`,
   },
   damaged: { title: 'This link is not complete', text: 'Scan the code again, or copy the whole link.' },
   newer: { title: 'This page is out of date', text: 'The review was made by a newer version. Reload the page to open it.' },
@@ -64,7 +65,7 @@ function Settings() {
       <p class="facts">The review came in the link you opened. It is not on any server, and nothing is uploaded.</p>
       <h3>About</h3>
       <p class="facts">
-        Open Game Review, free software under the GNU GPL 3. The engine is Stockfish.{' '}
+        {APP_NAME}, free software under the GNU GPL 3. The engine is Stockfish.{' '}
         <a href="./THIRD_PARTY_LICENSES.md" target="_blank" rel="noreferrer">
           Credits and licences
         </a>

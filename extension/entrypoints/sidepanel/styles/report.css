@@ -8,7 +8,7 @@
 .accuracy { position: relative; display: grid; place-content: center; width: 84px; height: 84px; text-align: center; }
 .accuracy svg { position: absolute; inset: 0; rotate: -90deg; }
 .accuracy circle { fill: none; stroke: var(--fill); stroke-width: 6; }
-.accuracy .done { stroke: light-dark(#4a7fb5, #6fa6d6); stroke-linecap: round; transition: stroke-dasharray 0.7s var(--ease); }
+.accuracy .done { stroke: var(--text); stroke-linecap: round; transition: stroke-dasharray 0.7s var(--ease); }
 .accuracy [stroke-dasharray^='0 '] { visibility: hidden; }
 .accuracy b { font-size: 22px; font-weight: 650; line-height: 1.15; letter-spacing: -0.03em; font-variant-numeric: tabular-nums; }
 .accuracy span { color: var(--muted); font-size: 10.5px; line-height: 1.2; }

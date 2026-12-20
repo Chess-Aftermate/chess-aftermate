@@ -1,4 +1,4 @@
-import { winPercent, type GameRecord, type MoveLabel, type ReviewSummary, type Score, type Side } from '@ogr/core';
+import { winPercent, type GameRecord, type MoveLabel, type ReviewSummary, type Score, type Side } from '@aftermate/core';
 import { formatResult, formatTimeControl } from './format.ts';
 import { placePieces, squareOf, turned } from './pieces.ts';
 
@@ -20,6 +20,8 @@ export interface Card {
   colour: (name: string) => string;
   /** Outline and name of each label's sign, on a 24 by 24 grid. */
   signs: Record<MoveLabel, { path: string; isSolid: boolean; name: string }>;
+  /** The logo as an SVG, with its dark letters in the given colour. */
+  logo: (colour: string) => string;
 }
 
 export const CARD_SIZE = { width: 1200, height: 630 } as const;
@@ -29,6 +31,7 @@ const LEFT = PAD + BOARD + 48;
 const RIGHT = CARD_SIZE.width - PAD;
 const COUNTED: readonly MoveLabel[] = ['brilliant', 'great', 'best', 'mistake', 'miss', 'blunder'];
 const FONT = 'system-ui, sans-serif';
+const LOGO_HEIGHT = 34;
 
 type Pen = CanvasRenderingContext2D;
 
@@ -128,10 +131,10 @@ function drawPlayers(pen: Pen, { game, summary, hasNames, colour }: Card): void 
   const width = (RIGHT - LEFT) / 2 - 60;
   const draw = (side: Side, x: number, align: CanvasTextAlign): void => {
     const { name, rating } = side === 'w' ? game.white : game.black;
-    const shown = hasNames ? `${name}${rating ? ` (${rating})` : ''}` : side === 'w' ? 'White' : 'Black';
+    const shown = hasNames ? name : side === 'w' ? 'White' : 'Black';
     write(pen, shown, x, 78, { size: 24, weight: 600, colour: colour('--text'), align, maxWidth: width });
     write(pen, summary.accuracy[side]?.toFixed(1) ?? '–', x, 148, { size: 68, weight: 700, colour: colour('--text'), align });
-    write(pen, 'accuracy', x, 176, { size: 19, colour: colour('--muted'), align });
+    write(pen, hasNames && rating ? `accuracy · rating ${rating}` : 'accuracy', x, 176, { size: 19, colour: colour('--muted'), align });
   };
   draw('w', LEFT, 'left');
   draw('b', RIGHT, 'right');
@@ -188,6 +191,8 @@ export async function drawCard(canvas: HTMLCanvasElement, card: Card): Promise<v
   drawCounts(pen, card, 362);
   drawGraph(pen, card, 456, 92);
   write(pen, opening, LEFT, CARD_SIZE.height - PAD - 2, { size: 18, colour: colour('--muted'), maxWidth: 330 });
-  write(pen, 'Open Game Review', RIGHT, CARD_SIZE.height - PAD - 2, { size: 18, weight: 600, colour: colour('--muted'), align: 'right' });
+  const logo = await loadImage(`data:image/svg+xml,${encodeURIComponent(card.logo(colour('--text')))}`);
+  const width = (logo.naturalWidth / logo.naturalHeight) * LOGO_HEIGHT;
+  pen.drawImage(logo, RIGHT - width, CARD_SIZE.height - PAD - LOGO_HEIGHT + 4, width, LOGO_HEIGHT);
   await drawBoard(pen, card);
 }

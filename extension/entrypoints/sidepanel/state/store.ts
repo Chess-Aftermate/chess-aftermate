@@ -1,4 +1,4 @@
-import type { GameRef, ResolveProblem } from '@ogr/adapters';
+import type { GameRef, ResolveProblem } from '@aftermate/adapters';
 import {
   explainReview,
   findLesson,
@@ -23,8 +23,8 @@ import {
   type ReviewSummary,
   type Score,
   type Side,
-} from '@ogr/core';
-import { EXPLORE, type Mode, type ReviewProblem, type ReviewProgress, type SearchResult } from '@ogr/engine';
+} from '@aftermate/core';
+import { EXPLORE, type Mode, type ReviewProblem, type ReviewProgress, type SearchResult } from '@aftermate/engine';
 import { batch, computed, signal } from '@preact/signals';
 import { settings } from '../../../lib/settings.ts';
 

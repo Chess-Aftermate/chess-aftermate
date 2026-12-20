@@ -1,4 +1,4 @@
-import { EngineKeeper, EnginePool, webTransport, workerCount } from '@ogr/engine';
+import { EngineKeeper, EnginePool, webTransport, workerCount } from '@aftermate/engine';
 
 const SCRIPT = `${import.meta.env.BASE_URL}engine/stockfish-19-lite-single.js`;
 /** One for the position before a move and one for the position after it. More would only drain the battery. */

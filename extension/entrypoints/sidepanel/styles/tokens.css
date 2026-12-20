@@ -2,21 +2,28 @@
 :root {
   color-scheme: light dark;
 
-  /* Cards lie on the background. Controls on a card are filled, not outlined. */
-  --bg: light-dark(#f2f4f7, #101216);
-  --card: light-dark(#ffffff, #1c1f26);
-  --fill: light-dark(#e9ecf1, #2a2e37);
-  --fill-strong: light-dark(#dde2e9, #363b46);
-  --line: light-dark(#e3e7ec, #2c313a);
-  --text: light-dark(#1b2029, #eef0f3);
-  --muted: light-dark(#5f6672, #a3aab5);
-  /* One colour for everything that can be pressed. */
-  --accent: light-dark(#1f689d, #81bfeb);
-  --tint: light-dark(#e3edf5, #243442);
-  --tint-strong: light-dark(#d3e3ef, #2d4254);
-  --press: light-dark(#2971a7, #2971a7);
-  --on-press: #ffffff;
-  --shadow: 0 10px 36px light-dark(#1b202926, #00000080);
+  /* The four colours of the logo. */
+  --red: #e8452c;
+  --dark-red: #a82a17;
+  --ivory: #fff4e6;
+  --ink: #1d1522;
+
+  /* Ink on ivory, or ivory on ink. Cards lie on the background, and controls on a card are filled, not outlined. */
+  --bg: light-dark(var(--ivory), var(--ink));
+  --card: light-dark(#fffefc, #281f2f);
+  --fill: light-dark(#f8eadb, #382e40);
+  --fill-strong: light-dark(#f1dfcc, #473b50);
+  --line: light-dark(#f1e4d5, #3a3042);
+  --text: light-dark(var(--ink), var(--ivory));
+  --muted: light-dark(#6c5d68, #b9aab6);
+  /* Red is for what leads on: the main button, links and progress. All other controls are ink or ivory. */
+  --accent: light-dark(var(--dark-red), #ff9580);
+  --press: #c93620;
+  --on-press: var(--ivory);
+  /* What is chosen out of a list. */
+  --picked: light-dark(var(--ink), var(--ivory));
+  --on-picked: light-dark(var(--ivory), var(--ink));
+  --shadow: 0 10px 36px light-dark(#1d152229, #00000080);
 
   /* Labels: soft, and each at least 3:1 against both themes and the white sign on it. */
   --brilliant: #149483;
@@ -27,13 +34,13 @@
   --book: #8d6955;
   --inaccuracy: #998528;
   --mistake: #be7c1c;
-  --miss: #984b9f;
-  --blunder: #ba3e3e;
+  --miss: #9c4ea1;
+  --blunder: #c43d45;
   --forced: #7c7f86;
 
   /* The two sides, on the bar, in the graph and as discs. */
-  --side-white: light-dark(#ffffff, #e4e6e9);
-  --side-black: light-dark(#4b5563, #3b424d);
+  --side-white: light-dark(#ffffff, #f3e8db);
+  --side-black: light-dark(#54475e, #4a3e53);
 
   --pad: 14px;
   --round: 16px;
