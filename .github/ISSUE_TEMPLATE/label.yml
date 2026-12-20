@@ -1,0 +1,30 @@
+name: A label or a reason looks wrong
+description: A move that deserves another label, or a sentence that is not true
+labels: [analysis]
+body:
+  - type: textarea
+    id: pgn
+    attributes:
+      label: PGN of the game
+      description: This is public. Take out the names if you want to.
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: move
+    attributes:
+      label: Which move?
+      placeholder: 24. Kf1
+    validations:
+      required: true
+  - type: textarea
+    id: should
+    attributes:
+      label: What does the review say, and what should it say?
+    validations:
+      required: true
+  - type: dropdown
+    id: mode
+    attributes:
+      label: Review mode
+      options: [Standard, Fast, Deep]

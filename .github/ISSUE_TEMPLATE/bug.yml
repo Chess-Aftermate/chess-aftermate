@@ -1,0 +1,30 @@
+name: Something does not work
+description: The review, the board, the phone page or anything else
+labels: [bug]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened, and what did you expect?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: How can it be repeated?
+      placeholder: |
+        1. Open a finished game
+        2. …
+    validations:
+      required: true
+  - type: textarea
+    id: debug
+    attributes:
+      label: Debug info
+      description: "In the panel: More, Settings, Copy debug info. It holds no names and no game."
+      render: json
+  - type: textarea
+    id: more
+    attributes:
+      label: Anything else
+      description: A picture, or the PGN of the game. Both are public here, so take out the names if you want to.
