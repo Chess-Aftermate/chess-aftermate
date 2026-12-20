@@ -235,7 +235,7 @@ Mode (Fast, Standard, Deep) · show move arrows · show label on the board · sh
 
 ### FR-9 Privacy and telemetry
 
-- **FR-9.1** v1 sends no analytics and no game data to any server other than chess.com for fetching the game. The extension never contacts the page of FR-6.10: only a phone that scans a code opens it, and its server sees a visit, not the game. That page MUST NOT contact any other address, which its content security policy enforces. Its address is `PHONE_PAGE` in `extension/lib/phone.ts` (GitHub Pages; not published yet).
+- **FR-9.1** v1 sends no analytics and no game data to any server other than chess.com for fetching the game. The extension never contacts the page of FR-6.10: only a phone that scans a code opens it, and its server sees a visit, not the game. That page MUST NOT contact any other address, which its content security policy enforces. Its address is `PHONE_PAGE` in `extension/lib/phone.ts` (GitHub Pages: `https://chess-aftermate.github.io/chess-aftermate/`).
 - **FR-9.2** Errors are logged locally and shown in a “Copy debug info” panel the user can paste into a bug report.
 
 ## Move classification and accuracy spec
@@ -723,7 +723,7 @@ Goal: the full chess.com-style experience.
 - [x] Deeper opening book, a reason for every move, and half the waiting time.
 - [x] New panel with a board of our own, in light and dark.
 - [x] Retry-your-mistakes mode (FR-6.6), trying moves (FR-6.7), sharing (FR-6.8), own tab and recent reviews (FR-6.9).
-- [x] Going on with a review on a phone (FR-6.10). Still to do: its public address.
+- [x] Going on with a review on a phone (FR-6.10).
 - [x] One thing to work on from every game (FR-6.11), counts that lead to the moves (FR-6.5), a calmer look with signs of our own.
 - [ ] Lichess adapter.
 - [ ] Firefox build through WXT (sidebar instead of side panel).
