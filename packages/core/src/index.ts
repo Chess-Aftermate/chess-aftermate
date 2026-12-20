@@ -8,6 +8,7 @@ export * from './ideas.ts';
 export * from './material.ts';
 export * from './notation.ts';
 export * from './openings.ts';
+export * from './pack.ts';
 export * from './pgn.ts';
 export * from './phases.ts';
 export * from './positions.ts';

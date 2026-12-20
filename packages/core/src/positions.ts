@@ -18,7 +18,8 @@ function terminalScore(chess: Chess): Score | null {
   return chess.isStalemate() || chess.isInsufficientMaterial() ? { cp: 0 } : null;
 }
 
-const toMove = (uci: string): { from: string; to: string; promotion?: string } => ({
+/** A move in the form that chess.js reads fastest. Text takes it several times as long. */
+export const toMove = (uci: string): { from: string; to: string; promotion?: string } => ({
   from: uci.slice(0, 2),
   to: uci.slice(2, 4),
   ...(uci[4] ? { promotion: uci[4] } : {}),

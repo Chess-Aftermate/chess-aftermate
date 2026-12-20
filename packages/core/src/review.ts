@@ -40,7 +40,7 @@ export interface AnalysedPosition {
 const playedLines = new WeakMap<readonly EngineLine[], Move[]>();
 
 /** The engine's main line from a position. Two moves ask for each one, and again whenever a label changes. */
-function mainLine({ position, lines }: AnalysedPosition): Move[] {
+export function mainLine({ position, lines }: Pick<AnalysedPosition, 'position' | 'lines'>): Move[] {
   let line = playedLines.get(lines);
   if (!line) {
     line = playLine(position.fen, lines[0]?.pv ?? [], REVIEW_CONFIG.linePlies);
@@ -48,6 +48,9 @@ function mainLine({ position, lines }: AnalysedPosition): Move[] {
   }
   return line;
 }
+
+/** Keeps a main line that has been played already, so that nobody plays it again. */
+export const rememberLine = (lines: readonly EngineLine[], played: Move[]): void => void playedLines.set(lines, played);
 
 const offers = new WeakMap<readonly EngineLine[], { from: string; uci: string; offer: Offer | null }>();
 
