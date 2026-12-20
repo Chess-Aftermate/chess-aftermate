@@ -2,7 +2,6 @@ import { formatMove, MOVE_LABELS, PHASES, tellStory, type MoveReview, type Phase
 import { useComputed } from '@preact/signals';
 import type { ComponentChildren } from 'preact';
 import { firstSentence, formatResult, formatTimeControl } from '../../../lib/format.ts';
-import { reviewAgain } from '../state/controller.ts';
 import { book, explanationOf, game, goTo, isRunning, mode, moves, positions, progress, saved, scores, summary } from '../state/store.ts';
 import { TextButton } from './Icon.tsx';
 import { EvalGraph } from './EvalGraph.tsx';
@@ -10,8 +9,15 @@ import { LABEL_NAMES, LabelIcon } from './LabelIcon.tsx';
 
 const withRating = ({ name, rating }: Player): string => (rating ? `${name} (${rating})` : name);
 
+export interface ReportProps {
+  /** Reviews the game again, where that can be done. */
+  onDeeper?: () => void;
+  /** Offers to go on with the review on a phone (FR-6.10). */
+  hasPhone?: boolean;
+}
+
 /** What to know about the game before going through it. */
-export function Report() {
+export function Report({ onDeeper, hasPhone = false }: ReportProps) {
   const { white, black, result, timeControl } = game.value!;
   return (
     <div class="report">
@@ -28,10 +34,15 @@ export function Report() {
       </section>
       <Story />
       <EvalGraph />
+      {hasPhone && !isRunning.value && (
+        <TextButton class="send" icon="phone" popovertarget="phone">
+          Continue on phone
+        </TextButton>
+      )}
       <Opening />
       <KeyMoments />
       <Comparison />
-      <Finished />
+      <Finished onDeeper={onDeeper} />
     </div>
   );
 }
@@ -241,7 +252,7 @@ function Count({ value, most }: { value: number; most: number }) {
   );
 }
 
-function Finished() {
+function Finished({ onDeeper }: { onDeeper?: (() => void) | undefined }) {
   if (isRunning.value) return null;
   return (
     <section class="finished">
@@ -251,7 +262,7 @@ function Finished() {
         {mode.value === 'standard' && 'The moves that mattered were checked twice.'}
         {mode.value === 'deep' && 'Deep review. The moves that mattered were checked thoroughly.'}
       </p>
-      {mode.value !== 'deep' && <TextButton onClick={() => reviewAgain('deep')}>Re-analyse deeper</TextButton>}
+      {onDeeper && mode.value !== 'deep' && <TextButton onClick={onDeeper}>Re-analyse deeper</TextButton>}
     </section>
   );
 }

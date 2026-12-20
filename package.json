@@ -11,6 +11,8 @@
   "scripts": {
     "dev": "wxt extension",
     "build": "wxt build extension",
+    "build:web": "vite build web",
+    "preview:web": "vite preview web",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "lint": "eslint .",
@@ -27,6 +29,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "eslint": "10.17.0",
     "globals": "^17.15.0",
+    "jsqr": "1.4.0",
     "stockfish": "19.0.2",
     "typescript": "6.0.3",
     "typescript-eslint": "^8.76.0",

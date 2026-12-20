@@ -37,6 +37,15 @@ function merge(stored: Record<string, unknown>, base: Settings): Settings {
 
 export const settings = signal<Settings>(DEFAULTS);
 
+/** Where settings are kept: the browser's own storage, or the page's. */
+export interface SettingsStorage {
+  read: (keys: string[]) => Promise<Record<string, unknown>>;
+  write: (change: Partial<Settings>) => void;
+  /** Settings that were changed somewhere else. */
+  watch?: (onChange: (change: Record<string, unknown>) => void) => void;
+}
+let storage: SettingsStorage | null = null;
+
 /** Also kept where `theme.js` can read it at once. */
 function showTheme(): void {
   const { theme } = settings.value;
@@ -44,18 +53,18 @@ function showTheme(): void {
   localStorage.setItem('theme', theme);
 }
 
-export async function loadSettings(): Promise<void> {
-  chrome.storage.sync.onChanged.addListener((changes) => {
-    const changed = Object.fromEntries(Object.entries(changes).map(([key, { newValue }]) => [key, newValue]));
-    settings.value = merge(changed, settings.value);
+export async function loadSettings(from: SettingsStorage): Promise<void> {
+  storage = from;
+  from.watch?.((change) => {
+    settings.value = merge(change, settings.value);
     showTheme();
   });
-  settings.value = merge(await chrome.storage.sync.get(KEYS), DEFAULTS);
+  settings.value = merge(await from.read(KEYS), DEFAULTS);
   showTheme();
 }
 
 export function saveSetting<K extends keyof Settings>(key: K, value: Settings[K]): void {
   settings.value = { ...settings.value, [key]: value };
   showTheme();
-  void chrome.storage.sync.set({ [key]: value });
+  storage?.write({ [key]: value });
 }

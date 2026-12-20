@@ -1,17 +1,15 @@
 import { createHttpClient, mayBePlaying, parseGameUrl, ResolveError, resolveChessComGame, type GameRef } from '@ogr/adapters';
-import { parsePgn, PgnError, positionsFromUci, unpackOpenings, type GameRecord, type GameReview, type OpeningData } from '@ogr/core';
+import { parsePgn, PgnError, type GameRecord, type OpeningData } from '@ogr/core';
 import { measureSpeed, median, reviewBudget, reviewGame, ReviewError, type Mode, type ReviewEvent } from '@ogr/engine';
 import { batch, effect, signal, untracked } from '@preact/signals';
 import { OPEN_REVIEW, READ_USERNAMES } from '../../../lib/messages.ts';
 import { clearSaved, findReview, saveReview, type SavedReview } from '../../../lib/saved.ts';
-import { loadSettings, settings } from '../../../lib/settings.ts';
+import { fetchOpenings } from '../../../lib/openings.ts';
+import { loadSettings, settings, type SettingsStorage } from '../../../lib/settings.ts';
 import { engine, keeper, readSpeed, saveSpeed } from './engine.ts';
 import { watchTries } from './explore.ts';
 import { judgeAnswers } from './practice.ts';
 import * as store from './store.ts';
-
-const OPENING_NAMES = 'data/openings.json';
-const OPENING_POSITIONS = 'data/openings.bin';
 
 /** A page of its own shows one saved review, named in its address. The panel beside a tab has none. */
 const OWN_REVIEW = decodeURIComponent(location.hash.slice(1));
@@ -39,14 +37,14 @@ function beginJob(): AbortSignal {
 }
 
 let openings: Promise<OpeningData> | null = null;
-function loadOpenings(): Promise<OpeningData> {
-  const load = (file: string): Promise<Response> => fetch(chrome.runtime.getURL(file));
-  openings ??= Promise.all([
-    load(OPENING_NAMES).then((response) => response.json() as Promise<OpeningData['names']>),
-    load(OPENING_POSITIONS).then((response) => response.arrayBuffer()),
-  ]).then(([names, positions]) => unpackOpenings(names, positions));
-  return openings;
-}
+const loadOpenings = (): Promise<OpeningData> => (openings ??= fetchOpenings());
+
+const syncedSettings: SettingsStorage = {
+  read: (keys) => chrome.storage.sync.get(keys),
+  write: (change) => void chrome.storage.sync.set(change),
+  watch: (onChange) =>
+    chrome.storage.sync.onChanged.addListener((changes) => onChange(Object.fromEntries(Object.entries(changes).map(([key, { newValue }]) => [key, newValue])))),
+};
 
 /** A saved review is a shortcut. If storage fails, the review runs as if there were none. */
 const findSaved = (key: string, mode: Mode): ReturnType<typeof findReview> => findReview(key, mode).catch(() => null);
@@ -75,7 +73,8 @@ async function review(next: Source, mode: Mode = settings.value.mode): Promise<v
     signal.throwIfAborted();
     Object.assign(store.debug, { source: game.source, plies: game.movesUci.length, gameMs: since() });
     if (saved) {
-      showSaved(saved.review, saved.mode);
+      store.showReview(saved.review, saved.mode);
+      store.saved.value = true;
       Object.assign(store.debug, { saved: true, mode: saved.mode, doneMs: since() });
       return;
     }
@@ -114,33 +113,10 @@ async function measureOnce(signal: AbortSignal): Promise<void> {
   }
 }
 
-function showGame(game: GameRecord, positions: typeof store.positions.value): void {
-  store.game.value = game;
-  store.positions.value = positions;
-  store.scores.value = positions.map((position) => position.terminalScore ?? undefined);
-  store.lines.value = positions.map(() => undefined);
-  turnBoard();
-}
-
-function showSaved({ game, moves, scores, lines, book, summary }: GameReview, mode: Mode): void {
-  const positions = positionsFromUci(game.movesUci, game.startFen);
-  batch(() => {
-    showGame(game, positions);
-    store.scores.value = scores;
-    store.lines.value = lines;
-    store.book.value = book;
-    store.moves.value = [undefined, ...moves];
-    store.summary.value = summary;
-    store.mode.value = mode;
-    store.saved.value = true;
-    store.screen.value = { kind: 'review', running: false };
-  });
-}
-
 function show(event: ReviewEvent): void {
   switch (event.type) {
     case 'game':
-      showGame(event.game, event.positions);
+      store.showGame(event.game, event.positions);
       store.book.value = event.book;
       store.screen.value = { kind: 'review', running: true };
       break;
@@ -267,19 +243,13 @@ function watchPlay(): void {
   look();
 }
 
-/** Puts the chosen side at the bottom, or the side shown there on the site. */
-function turnBoard(): void {
-  const { orientation } = settings.value;
-  store.bottom.value = orientation === 'auto' ? (store.game.value?.bottom ?? 'w') : orientation;
-}
-
 /** Makes a changed setting take effect at once (FR-8). */
 function followSettings(): void {
   let { mode, orientation, workers } = settings.value;
   effect(() => {
     const next = settings.value;
     untracked(() => {
-      if (next.orientation !== orientation) turnBoard();
+      if (next.orientation !== orientation) store.turnBoard();
       if (next.workers !== workers) keeper.retire();
       if (next.mode !== mode && store.screen.value.kind === 'review') reviewAgain();
       ({ mode, orientation, workers } = next);
@@ -289,10 +259,10 @@ function followSettings(): void {
 
 /** Shows the review that this page was opened for, or reviews the game in the active tab and then watches for others. */
 export async function start(): Promise<void> {
-  const [{ id: windowId }, tab] = await Promise.all([chrome.windows.getCurrent(), activeTab(), loadSettings()]);
+  const [{ id: windowId }, tab] = await Promise.all([chrome.windows.getCurrent(), activeTab(), loadSettings(syncedSettings)]);
   followSettings();
   watchPlay();
-  watchTries();
+  watchTries(engine);
   judgeAnswers();
   if (OWN_REVIEW) {
     const saved = await findSaved(OWN_REVIEW, 'fast');

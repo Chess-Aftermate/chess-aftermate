@@ -4,7 +4,7 @@ import tseslint from 'typescript-eslint';
 const BROWSER_ONLY = ['window', 'document', 'chrome', 'browser', 'fetch', 'self', 'navigator', 'localStorage', 'indexedDB'];
 
 export default tseslint.config(
-  { ignores: ['**/node_modules/**', '**/.output/**', '**/.wxt/**', 'coverage/**', 'playwright-report/**', 'test-results/**', 'captures/**', 'skills/**'] },
+  { ignores: ['**/node_modules/**', '**/.output/**', '**/.wxt/**', 'web/dist/**', 'coverage/**', 'playwright-report/**', 'test-results/**', 'captures/**', 'skills/**'] },
   ...tseslint.configs.recommended,
   { rules: { '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }] } },
   { files: ['**/*.mjs'], languageOptions: { globals: globals.node } },

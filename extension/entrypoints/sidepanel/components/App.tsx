@@ -1,13 +1,9 @@
-import { screen, tab } from '../state/store.ts';
-import { Board } from './Board.tsx';
-import { Coach } from './Coach.tsx';
-import { Dock } from './Dock.tsx';
-import { EvalGraph } from './EvalGraph.tsx';
+import { PHONE_PAGE } from '../../../lib/phone.ts';
+import { screen } from '../state/store.ts';
+import { reviewAgain } from '../state/controller.ts';
 import { Header } from './Header.tsx';
 import { Offer, ProblemMessage, Start } from './Messages.tsx';
-import { MoveList } from './MoveList.tsx';
-import { EvalBar, PlayerStrip } from './Players.tsx';
-import { Report } from './Report.tsx';
+import { Fetching, Review } from './Review.tsx';
 
 export function App() {
   const { value } = screen;
@@ -18,54 +14,7 @@ export function App() {
       {value.kind === 'start' && <Start />}
       {value.kind === 'fetching' && <Fetching />}
       {value.kind === 'problem' && <ProblemMessage problem={value.problem} />}
-      {value.kind === 'review' && <Review />}
+      {value.kind === 'review' && <Review onDeeper={() => reviewAgain('deep')} hasPhone={PHONE_PAGE !== ''} />}
     </>
-  );
-}
-
-/** A narrow panel shows the report or the moves. A wide one keeps the board, with one of them beside it. */
-function Review() {
-  return (
-    <main class="review" data-tab={tab.value}>
-      <div class="layout">
-        <div class="stage">
-          <PlayerStrip place="top" />
-          <div class="board-row">
-            <EvalBar />
-            <Board />
-          </div>
-          <PlayerStrip place="bottom" />
-          <EvalGraph isLive />
-        </div>
-        <div class="side">
-          <Coach />
-          <MoveList />
-          <Report />
-          <Dock />
-        </div>
-      </div>
-    </main>
-  );
-}
-
-function Fetching() {
-  return (
-    <main class="page" aria-busy="true">
-      <p role="status">Loading the game…</p>
-      <Skeleton />
-    </main>
-  );
-}
-
-/** The shape of the report, before there is one. */
-export function Skeleton() {
-  return (
-    <div class="skeleton" aria-hidden="true">
-      <i />
-      <i />
-      <i class="tall" />
-      <i />
-      <i />
-    </div>
   );
 }

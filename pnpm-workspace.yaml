@@ -1,6 +1,7 @@
 packages:
   - packages/*
   - extension
+  - web
 minimumReleaseAgeExclude:
   - '@playwright/test@1.66.1'
   - playwright-core@1.66.1

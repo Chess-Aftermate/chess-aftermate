@@ -13,6 +13,7 @@ import {
   type Explanation,
   type GamePosition,
   type GameRecord,
+  type GameReview,
   type MoveLabel,
   type MoveReview,
   type PgnProblem,
@@ -77,6 +78,9 @@ export const isPlaying = signal(false);
 /** What the engine found for positions outside the game, by FEN. */
 export const tried = signal<ReadonlyMap<string, SearchResult>>(new Map());
 
+/** The engine could not be started for a move tried by hand. The next move tries again. */
+export const searchFailed = signal(false);
+
 /** A mistake being played again (FR-6.6). */
 export interface Practice {
   /** The ply of the mistake. */
@@ -122,7 +126,7 @@ export const currentMove = computed((): MoveReview | null => {
 });
 
 type Lines = readonly EngineLine[] | undefined;
-const explained = new WeakMap<MoveReview, { before: Lines; after: Lines; explanation: Explanation | null }>();
+const explained = new WeakMap<MoveReview, { book: BookResult; before: Lines; after: Lines; explanation: Explanation | null }>();
 
 /**
  * Why a move of the game got its label. Texts are written when somebody looks at the move, and never stored.
@@ -133,9 +137,9 @@ export function explanationOf(target: number): Explanation | null {
   if (!move || !book.value) return null;
   const [before, after] = [lines.value[target - 1], lines.value[target]];
   const known = explained.get(move);
-  if (known && known.before === before && known.after === after) return known.explanation;
+  if (known && known.book === book.value && known.before === before && known.after === after) return known.explanation;
   const explanation = explainReview(reviewed.value, move, book.value);
-  explained.set(move, { before, after, explanation });
+  explained.set(move, { book: book.value, before, after, explanation });
   return explanation;
 }
 export const explanation = computed((): Explanation | null => {
@@ -297,6 +301,47 @@ export function timeSpent(target: number): number | null {
 
 /** Facts for bug reports (FR-9.2). Never holds player names or addresses. */
 export const debug: Record<string, unknown> = {};
+
+/** Puts the chosen side at the bottom, or the side shown there on the site. */
+export function turnBoard(): void {
+  const { orientation } = settings.value;
+  bottom.value = orientation === 'auto' ? (game.value?.bottom ?? 'w') : orientation;
+}
+
+/** Puts a game on show that the engine has yet to look at. */
+export function showGame(next: GameRecord, its: readonly GamePosition[]): void {
+  batch(() => {
+    game.value = next;
+    positions.value = its;
+    scores.value = its.map((position) => position.terminalScore ?? undefined);
+    lines.value = its.map(() => undefined);
+    turnBoard();
+  });
+}
+
+/** Puts a finished review on show. */
+export function showReview(review: GameReview, its: Mode): void {
+  batch(() => {
+    showGame(review.game, positionsFromUci(review.game.movesUci, review.game.startFen));
+    scores.value = review.scores;
+    lines.value = review.lines;
+    book.value = review.book;
+    moves.value = [undefined, ...review.moves];
+    summary.value = review.summary;
+    mode.value = its;
+    screen.value = { kind: 'review', running: false };
+  });
+}
+
+/** The review on show as it would be saved. Only for one that has finished. */
+export const currentReview = (): GameReview => ({
+  game: game.value!,
+  moves: moves.value.slice(1) as MoveReview[],
+  scores: scores.value as Score[],
+  lines: lines.value.map((each) => (each ?? []) as EngineLine[]),
+  book: book.value!,
+  summary: summary.value!,
+});
 
 export function clearGame(): void {
   game.value = null;

@@ -19,6 +19,8 @@
 .story { min-height: 42px; margin-top: 12px; font-size: 14px; text-wrap: pretty; }
 .report .graph { height: 96px; margin-top: 12px; }
 
+.report > .send { width: 100%; margin-top: 12px; }
+
 .opening .eco { color: var(--muted); font-variant-numeric: tabular-nums; }
 .opening .facts { margin-top: 2px; }
 

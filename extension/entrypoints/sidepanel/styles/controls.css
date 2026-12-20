@@ -24,7 +24,7 @@ button:disabled { cursor: default; opacity: 0.4; }
 :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 
 /* Buttons with a word on them. */
-:is(.actions, .dock, .page, .popover, .offer, .finished) button:not(.icon-button, .link, .plain) {
+:is(:is(.actions, .dock, .page, .popover, .offer, .finished) button:not(.icon-button, .link, .plain), button.send) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -57,7 +57,7 @@ button:active:not(:disabled) { scale: 0.97; }
 .link { padding: 0; border: 0; background: none; font-weight: 600; text-decoration: underline; text-decoration-color: var(--muted); text-underline-offset: 3px; }
 
 @media (hover: hover) and (pointer: fine) {
-  :is(.actions, .dock, .page, .popover, .offer, .finished) button:not(.icon-button, .link, .plain):hover:not(:disabled) { border-color: var(--muted); }
+  :is(:is(.actions, .dock, .page, .popover, .offer, .finished) button:not(.icon-button, .link, .plain), button.send):hover:not(:disabled) { border-color: var(--muted); }
   button.primary:hover:not(:disabled) { opacity: 0.88; }
   .icon-button:hover:not(:disabled) { background: var(--surface); }
   .link:hover { text-decoration-color: currentColor; }
@@ -135,7 +135,13 @@ input[role='switch']:checked::before { translate: 16px 0; background: light-dark
 .share h3 { margin-top: 8px; }
 .share h3 + .facts { margin-top: -8px; }
 .share [role='status'] { min-height: 18px; }
-:is(.settings, .share) label { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; }
+:is(.settings, .share, .phone) label { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 38px; }
+/* As wide as it can be: the larger its squares, the easier a camera reads them. */
+#phone { right: 4px; width: min(440px, 100vw - 8px); padding-inline: 5px; }
+#phone > header, .phone > :not(.code) { margin-inline: 9px; }
+.phone { display: grid; gap: 10px; }
+.phone .code { display: grid; place-content: center; aspect-ratio: 1; overflow: hidden; border-radius: 8px; background: #fff; }
+.phone .code svg { display: block; fill: #000; }
 .settings h3 { margin: 16px 0 4px; }
 .settings dl { display: grid; gap: 4px; }
 .settings dl > div { display: grid; grid-template-columns: 92px 1fr; align-items: center; color: var(--muted); }

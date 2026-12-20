@@ -1,8 +1,8 @@
-import { MOVE_LABELS, tellStory, writePgn, type GameReview, type MoveReview, type Score } from '@ogr/core';
+import { MOVE_LABELS, tellStory, writePgn, type GameReview } from '@ogr/core';
 import { useSignal } from '@preact/signals';
 import { useEffect, useRef } from 'preact/hooks';
 import { CARD_SIZE, drawCard, type Card } from '../../../lib/card.ts';
-import { book, bottom, explanationOf, game, lines, moves, NOTABLE, ply, positions, scores, summary, tab, WEAK } from '../state/store.ts';
+import { bottom, currentReview, explanationOf, game, moves, NOTABLE, ply, positions, tab, WEAK } from '../state/store.ts';
 import { pieceUrl } from './Board.tsx';
 import { TextButton } from './Icon.tsx';
 import { LABEL_NAMES, LABEL_PATHS, SOLID } from './LabelIcon.tsx';
@@ -20,16 +20,6 @@ function colourOf(name: string): string {
   probe.remove();
   return color;
 }
-
-/** The whole review as it would be saved. */
-const currentReview = (): GameReview => ({
-  game: game.value!,
-  moves: moves.value.slice(1) as MoveReview[],
-  scores: scores.value as Score[],
-  lines: lines.value.map((each) => [...(each ?? [])]),
-  book: book.value!,
-  summary: summary.value!,
-});
 
 function cardOf(review: GameReview, hasNames: boolean): Card {
   const story = tellStory({ ...review, result: review.game.result });

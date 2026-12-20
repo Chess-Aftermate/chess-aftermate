@@ -6,6 +6,9 @@
 .progress { position: absolute; inset: auto 0 -1px; height: 2px; overflow: hidden; }
 .progress span { position: absolute; inset: 0; background: var(--accent); transform-origin: left; transition: transform 0.25s linear; }
 
+@media (max-width: 345px) {
+  .bar nav button { min-width: 0; padding-inline: 9px; }
+}
 /* Only with the page zoomed in. */
 @media (max-width: 299px) {
   .bar { flex-wrap: wrap; height: auto; padding-block: 4px; }
@@ -35,7 +38,7 @@
 .stage > .player { width: calc(var(--board) + var(--bar) + var(--space)); margin-inline: auto; }
 
 /* With no room for a few rows of the table, the moves go in one line, and what is left over goes to the text. */
-@container (max-width: 699.9px) and (max-height: 720px) {
+@container (not ((min-width: 700px) or ((min-width: 540px) and (min-aspect-ratio: 3/2)))) and (max-height: 720px) {
   .layout { --row: calc(28px + var(--space)); grid-template-rows: var(--strip) auto var(--strip) var(--graph) minmax(var(--coach), 1fr) var(--row) var(--dock); }
   .move-list { display: flex; overflow: auto hidden; scrollbar-width: none; mask-image: linear-gradient(to right, #0000, #000 16px calc(100% - 16px), #0000); }
   .move-list li { display: flex; flex: none; padding-right: 4px; }
@@ -43,7 +46,7 @@
   .move-list .spent { display: none; }
 }
 /* Then the graph goes. It is in the report too. */
-@container (max-width: 699.9px) and (max-height: 600px) {
+@container (not ((min-width: 700px) or ((min-width: 540px) and (min-aspect-ratio: 3/2)))) and (max-height: 600px) {
   .layout { --graph: 0px; --coach: 124px; --space: 5px; grid-template-rows: var(--strip) auto var(--strip) minmax(var(--coach), 1fr) var(--row) var(--dock); }
   .stage > .graph { display: none; }
 }
@@ -125,13 +128,13 @@
 /* One page at a time in a narrow panel. */
 .review[data-tab='moves'] .report { display: none; }
 .review[data-tab='report'] :is(.coach, .move-list) { display: none; }
-@container (max-width: 699.9px) {
+@container not ((min-width: 700px) or ((min-width: 540px) and (min-aspect-ratio: 3/2))) {
   .review[data-tab='report'] .stage { display: none; }
   .review[data-tab='report'] .layout { grid-template-rows: minmax(0, 1fr) var(--dock); }
 }
 
-/* The board stays beside the report or the moves in a wide one. */
-@container (min-width: 700px) {
+/* The board stays beside the report or the moves in a wide one, and on a phone held sideways. */
+@container (min-width: 700px) or ((min-width: 540px) and (min-aspect-ratio: 3/2)) {
   .layout {
     --pad: 16px;
     --space: 10px;

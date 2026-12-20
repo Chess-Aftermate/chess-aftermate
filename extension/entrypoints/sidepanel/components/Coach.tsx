@@ -19,6 +19,7 @@ import {
   ply,
   positions,
   practice,
+  searchFailed,
   showLine,
   shown,
   step,
@@ -74,6 +75,9 @@ function Card({ name, move, title, aside, hasScore = true, actions, children }: 
 }
 
 const percent = (value: number): string => `${Math.round(value)}%`;
+const NO_ENGINE = 'The engine could not be loaded. Check your connection, then try the move again.';
+/** A phone has buttons to point at instead of keys. */
+const hasKeys = matchMedia('(any-pointer: fine)').matches;
 
 /** A move of the game. */
 function MoveCard() {
@@ -138,8 +142,8 @@ function engineLine(target: number): string {
 function StartCard() {
   return (
     <Card name="Selected move" title="Start of the game">
-      <p>Step through with the arrow keys, or drag a piece to try a move of your own.</p>
-      <p class="facts">↑ and ↓ jump between the moves that mattered.</p>
+      <p>Step through with the {hasKeys ? 'arrow keys' : 'arrows below'}, or drag a piece to try a move of your own.</p>
+      <p class="facts">{hasKeys ? '↑ and ↓ jump between the moves that mattered.' : 'The flag goes to the next move that mattered.'}</p>
     </Card>
   );
 }
@@ -230,7 +234,7 @@ function TriedCard() {
           {text} {better}
         </p>
       ) : (
-        <p class="waiting">{shown.value!.terminalScore ? 'The game would end here.' : 'Looking at your move…'}</p>
+        <p class="waiting">{shown.value!.terminalScore ? 'The game would end here.' : searchFailed.value ? NO_ENGINE : 'Looking at your move…'}</p>
       )}
       <BranchMoves away={branch.value!} />
       {found && <p class="facts">Searched {found.depth} half-moves deep</p>}
@@ -271,7 +275,7 @@ function PracticeCard({ trial }: { trial: Practice }) {
           {SIDE_NAME[mistake.side]} to move. In the game {played} was played. {hint && 'The marked piece has the better move.'}
         </p>
       )}
-      {state === 'checking' && <p class="waiting">Checking your move…</p>}
+      {state === 'checking' && <p class="waiting">{searchFailed.value ? NO_ENGINE : 'Checking your move…'}</p>}
       {state === 'wrong' && <p>Not the one. {reason}</p>}
       {state === 'solved' && (
         <p>

@@ -2,6 +2,7 @@ import { readFileSync } from 'node:fs';
 import { Chess } from 'chess.js';
 import { describe, expect, it } from 'vitest';
 import {
+  bookOf,
   explainReview,
   findOpening,
   hashNumber,
@@ -195,14 +196,22 @@ describe('unpackReview', () => {
   });
 
   it.each([
-    ['nothing', ''],
-    ['letters', `${good}x`],
-    ['a link cut short', good.slice(0, -40)],
-    ['a digit that changed', good.slice(0, 500) + ((Number(good[500]) + 1) % 10) + good.slice(501)],
-    ['a later format', withCheck(`2${good.slice(1, -4)}`)],
-    ['far too many digits', withCheck('1'.repeat(PACK_CONFIG.maxDigits))],
-  ])('refuses %s', (_what, digits) => {
-    expect(() => unpackReview(digits, openings)).toThrow(PackError);
+    ['nothing', '', 'damaged'],
+    ['letters', `${good}x`, 'damaged'],
+    ['a link cut short', good.slice(0, -40), 'damaged'],
+    ['a digit that changed', good.slice(0, 500) + ((Number(good[500]) + 1) % 10) + good.slice(501), 'damaged'],
+    ['a later format', withCheck(`2${good.slice(1, -4)}`), 'newer'],
+    ['far too many digits', withCheck('1'.repeat(PACK_CONFIG.maxDigits)), 'damaged'],
+  ])('refuses %s', (_what, digits, problem) => {
+    expect(() => unpackReview(digits, openings)).toThrow(expect.objectContaining({ name: 'PackError', problem }));
+  });
+
+  it('can add the names of openings later', () => {
+    const { review } = unpackReview(good, null);
+    const known = REAL[0]![1];
+    expect(review.moves).toEqual(known.moves);
+    expect(review.book.opening).toBeNull();
+    expect(bookOf(positionsFromUci(review.game.movesUci), review.book.bookPlies, openings)).toEqual(known.book);
   });
 
   it('never breaks in any other way, whatever the digits say', () => {

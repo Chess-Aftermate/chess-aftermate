@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, viewport-fit=cover" />
+    <!-- The page can only talk to its own address, and never tells another one where it was. -->
+    <meta
+      http-equiv="Content-Security-Policy"
+      content="default-src 'none'; script-src 'self' 'wasm-unsafe-eval'; worker-src 'self'; connect-src 'self'; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; base-uri 'none'; form-action 'none'"
+    />
+    <meta name="referrer" content="no-referrer" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#f9fafc" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#14171d" />
+    <title>Open Game Review</title>
+    <link rel="icon" href="./icon/48.png" />
+    <link rel="apple-touch-icon" href="./icon/128.png" />
+    <script src="./theme.js"></script>
+  </head>
+  <body>
+    <div id="app">
+      <!-- Stays when the browser is too old to show the review, or has no scripts. -->
+      <p style="margin: 24px; font: 16px/1.5 system-ui, sans-serif">
+        This review needs a newer browser: Safari on iOS 17.5, Chrome 123 or Firefox 125, or later.
+      </p>
+    </div>
+    <script type="module" src="./src/main.tsx"></script>
+  </body>
+</html>

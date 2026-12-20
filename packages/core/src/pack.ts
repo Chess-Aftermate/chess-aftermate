@@ -7,7 +7,7 @@
 import { Chess, type Move } from 'chess.js';
 import { Board, squareIndex, squareName } from './board.ts';
 import { hashNumber } from './hash.ts';
-import { findOpening, type OpeningData } from './openings.ts';
+import { findOpening, type BookResult, type OpeningData } from './openings.ts';
 import { phasesOf } from './phases.ts';
 import { positionsFromUci, toMove, type GamePosition } from './positions.ts';
 import { FINAL_RESULTS, isFinalResult } from './result.ts';
@@ -53,9 +53,22 @@ export interface PackOptions {
   hasNames?: boolean;
 }
 
-/** A link that holds no review this version can read, or a review that cannot be packed. */
+export type PackProblem =
+  /** A review that cannot be packed. */
+  | 'unfit'
+  /** Cut short, changed, or never one of ours. */
+  | 'damaged'
+  /** Written by a later version. */
+  | 'newer';
+
 export class PackError extends Error {
   override name = 'PackError';
+  readonly problem: PackProblem;
+
+  constructor(problem: PackProblem, message: string, options?: ErrorOptions) {
+    super(message, options);
+    this.problem = problem;
+  }
 }
 
 const SIDES: readonly Side[] = ['w', 'b'];
@@ -70,7 +83,7 @@ class Writer {
 
   /** @param size how many values there could be */
   put(value: number, size: number): void {
-    if (!Number.isInteger(value) || value < 0 || value >= size) throw new PackError(`${value} does not fit in ${size}`);
+    if (!Number.isInteger(value) || value < 0 || value >= size) throw new PackError('unfit', `${value} does not fit in ${size}`);
     this.#parts.push([value, size]);
   }
   flag(value: boolean): void {
@@ -79,7 +92,7 @@ class Writer {
   /** A number of any size up to `bits`. Small ones take less. `escapes` leaves room for other things in its place. */
   number(value: number, bits: number, escapes = 0): void {
     const length = value ? value.toString(2).length : 0;
-    if (length > bits) throw new PackError(`${value} has more than ${bits} bits`);
+    if (length > bits) throw new PackError('unfit', `${value} has more than ${bits} bits`);
     this.put(length, bits + 1 + escapes);
     if (length > 1) this.put(value - 2 ** (length - 1), 2 ** (length - 1));
   }
@@ -106,7 +119,7 @@ class Reader {
     this.#rest = total;
   }
   take(size: number): number {
-    if (size < 1) throw new PackError('Nothing to choose from');
+    if (size < 1) throw new PackError('damaged', 'Nothing to choose from');
     const value = this.#rest % BigInt(size);
     this.#rest /= BigInt(size);
     return Number(value);
@@ -286,7 +299,7 @@ const orUndefined = (text: string): string | undefined => text || undefined;
 /** Only a finished game can be packed (FR-1.6). */
 export function packReview(review: GameReview, view: PackView, { detail = PACK_DETAILS[0]!, hasNames = true }: PackOptions = {}): string {
   const { game, moves, lines, book } = review;
-  if (!isFinalResult(game.result)) throw new PackError('The game is not over');
+  if (!isFinalResult(game.result)) throw new PackError('unfit', 'The game is not over');
   const positions = positionsFromUci(game.movesUci, game.startFen);
   const plies = game.movesUci.length;
   const out = new Writer();
@@ -328,20 +341,24 @@ export function packToFit(review: GameReview, view: PackView, maxDigits: number,
   return null;
 }
 
-/** Throws a `PackError` for anything that `packReview` did not write. */
-export function unpackReview(digits: string, openings: OpeningData): { review: GameReview; view: PackView } {
+/** What is known of the opening book. Without its data the names are missing, but not which moves were in it. */
+export const bookOf = (positions: readonly GamePosition[], bookPlies: number, openings: OpeningData | null): BookResult =>
+  openings ? { ...findOpening(positions, openings), bookPlies } : { bookPlies, opening: null, openings: [], leftBook: null };
+
+/** Throws a `PackError` for anything that `packReview` did not write. Names of openings can be added later with `bookOf`. */
+export function unpackReview(digits: string, openings: OpeningData | null): { review: GameReview; view: PackView } {
   const body = digits.slice(0, -PACK_CONFIG.checkDigits);
-  if (!/^\d{6,}$/.test(digits) || digits.length > PACK_CONFIG.maxDigits) throw new PackError('Not a packed review');
-  if (checkOf(body) !== digits.slice(-PACK_CONFIG.checkDigits)) throw new PackError('Damaged');
-  if (body[0] !== String(PACK_CONFIG.format)) throw new PackError('Made by a newer version');
+  if (!/^\d{6,}$/.test(digits) || digits.length > PACK_CONFIG.maxDigits) throw new PackError('damaged', 'Not a packed review');
+  if (checkOf(body) !== digits.slice(-PACK_CONFIG.checkDigits)) throw new PackError('damaged', 'The check digits differ');
+  if (body[0] !== String(PACK_CONFIG.format)) throw new PackError('newer', 'Written by a later version');
   try {
     return rebuild(new Reader(BigInt(body.slice(1))), openings);
   } catch (error) {
-    throw error instanceof PackError ? error : new PackError('Not a packed review', { cause: error });
+    throw error instanceof PackError ? error : new PackError('damaged', 'Not a packed review', { cause: error });
   }
 }
 
-function rebuild(from: Reader, openings: OpeningData): { review: GameReview; view: PackView } {
+function rebuild(from: Reader, openings: OpeningData | null): { review: GameReview; view: PackView } {
   const id = from.number(BITS.id);
   const hasNames = from.flag();
   const [white, black] = hasNames ? [readPlayer(from), readPlayer(from)] : [{ name: 'White' }, { name: 'Black' }];
@@ -361,7 +378,7 @@ function rebuild(from: Reader, openings: OpeningData): { review: GameReview; vie
   const lines = readLines(from, positions, linePlies);
   const scores = positions.map(({ terminalScore }, at): Score => {
     const score = terminalScore ?? lines[at]![0]?.score;
-    if (!score) throw new PackError('A position has no score');
+    if (!score) throw new PackError('damaged', 'A position has no score');
     return score;
   });
 
@@ -384,9 +401,8 @@ function rebuild(from: Reader, openings: OpeningData): { review: GameReview; vie
     bottom,
     source: 'manual',
   };
-  const book = { ...findOpening(positions, openings), bookPlies };
   return {
-    review: { game, moves, scores, lines, book, summary: summarise(moves, scores, phasesOf(positions)) },
+    review: { game, moves, scores, lines, book: bookOf(positions, bookPlies, openings), summary: summarise(moves, scores, phasesOf(positions)) },
     view: { ply, bottom, mode },
   };
 }

@@ -34,7 +34,7 @@ const placeAt = (square: number, flipped: boolean): string => {
   const at = turned(square, flipped);
   return `translate(${column(at) * 100}%, ${row(at) * 100}%)`;
 };
-export const pieceUrl = (kind: string): string => `/pieces/${settings.value.pieces}/${kind}.svg`;
+export const pieceUrl = (kind: string): string => `${import.meta.env.BASE_URL}pieces/${settings.value.pieces}/${kind}.svg`;
 
 /**
  * The board. Pieces can be dragged, or clicked and then their square; every legal move is taken.
