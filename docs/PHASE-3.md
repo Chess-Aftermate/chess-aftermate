@@ -61,30 +61,39 @@ The old panel was one long column: summary, board, graph, text, moves. The board
 
 ### Colours
 
-Only the labels use strong colours. The main button is ink, and blue marks focus, the current move in the graph and progress. Contrast, where WCAG 2.2 AA asks for 4.5 for text and 3 for signs:
+Pages are a quiet grey, cards lie on them, and everything that can be pressed is one blue. Only the labels have colours of their own. They are softer than in the first version of this panel and further apart: Good and Forced used to be almost the same grey, and Best and Excellent almost the same green. Contrast, where WCAG 2.2 AA asks for 4.5 for text and 3 for signs:
 
 | | Light | Dark |
 | --- | --- | --- |
-| Text on the page, on a card, on a raised part | 15.7, 14.3, 16.4 | 15.7, 14.0, 12.4 |
-| Quiet text on the same | 6.1, 5.6, 6.4 | 7.9, 7.1, 6.3 |
-| Focus and progress | 5.7, 5.2, 5.9 | 9.7, 8.7, 7.7 |
-| Text on the main button | 16.4 | 15.7 |
+| Text on the page, on a card, on a filled part | 14.8, 16.3, 13.8 | 16.4, 14.5, 11.9 |
+| Quiet text on the same | 5.3, 5.8, 4.9 | 8.0, 7.1, 5.8 |
+| Blue on the page, on a card, on a blue button | 5.4, 6.0, 5.0 | 9.5, 8.3, 6.4 |
+| Text on the main button | 5.2 | 5.2 |
 
 | Label | Colour | Light page, card | Dark page, card | White sign on it |
 | --- | --- | --- | --- | --- |
-| Brilliant | `#1d9999` | 3.3, 3.0 | 5.2, 4.6 | 3.5 |
-| Great | `#3e6fef` | 4.3, 3.9 | 4.0, 3.6 | 4.4 |
-| Best | `#1f8959` | 4.2, 3.8 | 4.1, 3.6 | 4.4 |
-| Excellent | `#239382` | 3.6, 3.3 | 4.8, 4.2 | 3.8 |
-| Good | `#6d7c8c` | 4.1, 3.7 | 4.2, 3.7 | 4.3 |
-| Book | `#8b6e4d` | 4.5, 4.1 | 3.8, 3.4 | 4.7 |
-| Inaccuracy | `#aa8300` | 3.4, 3.1 | 5.1, 4.5 | 3.5 |
-| Mistake | `#ce7011` | 3.4, 3.1 | 5.1, 4.5 | 3.5 |
-| Miss | `#b230b5` | 5.0, 4.6 | 3.4, 3.0 | 5.3 |
-| Blunder | `#d50b51` | 5.0, 4.6 | 3.4, 3.0 | 5.3 |
-| Forced | `#6f757e` | 4.4, 4.1 | 3.9, 3.4 | 4.6 |
+| Brilliant | `#149483` | 3.4, 3.8 | 5.0, 4.4 | 3.8 |
+| Great | `#5f83d4` | 3.4, 3.7 | 5.1, 4.5 | 3.7 |
+| Best | `#3f8449` | 4.1, 4.6 | 4.1, 3.6 | 4.6 |
+| Excellent | `#739266` | 3.2, 3.5 | 5.4, 4.7 | 3.5 |
+| Good | `#507793` | 4.3, 4.8 | 3.9, 3.5 | 4.8 |
+| Book | `#8d6955` | 4.4, 4.9 | 3.8, 3.4 | 4.9 |
+| Inaccuracy | `#998528` | 3.3, 3.7 | 5.1, 4.5 | 3.7 |
+| Mistake | `#be7c1c` | 3.1, 3.4 | 5.4, 4.8 | 3.4 |
+| Miss | `#984b9f` | 5.0, 5.5 | 3.4, 3.0 | 5.5 |
+| Blunder | `#ba3e3e` | 5.0, 5.5 | 3.4, 3.0 | 5.5 |
+| Forced | `#7c7f86` | 3.6, 4.0 | 4.7, 4.1 | 4.0 |
 
-The five colours that mark moves in the graph stay apart for colour-blind readers too (smallest difference 9.6 in OKLab x 100, where 8 is the target). Every label also has its own sign and its name in text.
+The five colours that mark moves in the graph stay apart for everybody: the smallest difference is 15.2 in OKLab x 100 with full colour vision, where 15 is the target, and 8.9 for red-green colour blindness, where 8 is. With the rarer blue-yellow kind, the teal of Brilliant and the blue of Great come close. Every label also has its own sign and its name in text.
+
+### The second look
+
+After trying it, the owner found the panel cluttered and its icons cheap. What changed:
+
+- **Fewer things at once.** The header had five buttons and has two, with the rest in a "More" menu. Accuracy is shown once, not three times. What can be done with a finished review stands at the end of the report as a list.
+- **The types of move come right after the accuracy, and lead to the board.** A click on "3 mistakes" opens the first of them, lists only those three, and the dock goes from one to the next (FR-6.5).
+- **New signs and icons,** all drawn for this project on one grid with the same line and round ends. Signs are rounded squares with a soft light from above, in the panel, on the board, in the shared picture and in the app's icon.
+- **Buttons are round and filled,** not outlined, and react at once when pressed.
 
 ## 5. A board of our own
 
@@ -143,13 +152,21 @@ A long game first loses the last two plies of the engine's lines (no text of the
 
 **Fair play.** A phone cannot tell whether a game is being played elsewhere, so trying moves is always on there. That is an exception to FR-1.6, decided by the owner. The page only opens reviews of finished games, and has no box for a PGN or a position.
 
-**Still to check on real phones:** how dense a code a camera reads comfortably. The limit of version 25 is an estimate until then.
+The owner has opened it on a phone over the home network, and it worked. **Still to check:** whether the code of a very long game scans comfortably. The limit of version 25 is an estimate until then.
 
-## 9. Left out on purpose
+## 9. One thing to work on
+
+Every finished report names one habit that would have helped the player at the bottom most, and what happened in this game: "Look for the reply first. Before each move, look at every check, capture and threat it allows. 24. Kf1 allows Nxd2+, which wins a pawn. 25. Qe1 and 4 other moves had the same problem." (FR-6.11)
+
+`packages/core/src/lesson.ts` groups the weak moves by the reason the review already gives for them and takes the group that cost the most. There are eleven such themes, from loose pieces to trades. If most was lost on moves played within seconds, or in time trouble, that is the lesson instead. A game without weak moves gets its costliest good move or the end of the opening book.
+
+It needs no extra search. The rules were tuned on 25 other games, both sides. **Nobody has checked yet whether a strong player would name the same thing.**
+
+## 10. Left out on purpose
 
 Functions that other review extensions have and this one does not: puzzles and opening courses, a profile of somebody's playing style, other languages, and sounds. The first two need a server or a large collection, and the review itself came first.
 
-## 10. Still open
+## 11. Still open
 
 - The reference set for Gate 2: 10 games to be marked by hand.
 - Lichess needs a new host permission, which is a decision for the owner.

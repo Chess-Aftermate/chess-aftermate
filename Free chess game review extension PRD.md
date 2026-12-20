@@ -85,23 +85,25 @@ The panel has two pages. One bar of controls stays at the bottom of both.
 ```text
  Report                                  Moves
 +------------------------------------+  +------------------------------------+
-| [Report|Moves]     new share tab = |  | [Report|Moves]     new share tab = |
+| [Report|Moves]         phone  ...  |  | [Report|Moves]         phone  ...  |
 +------------------------------------+  +------------------------------------+
-| White 1432     1-0     1418 Black  |  | Black 1418  taken     71.5%   0:42 |
-| 84.2          10+0           71.5  |  | Eval | Board                       |
-| The game in one or two sentences   |  | bar  | drag or click to try a move |
-| Eval graph                         |  | White 1432  taken     84.2%   1:15 |
-| Opening, and where it was left     |  | Eval graph (drag to move through)  |
-| Key moments                        |  | Label . move . evaluation          |
-| Accuracy by phase                  |  |   what it did, what was better     |
-| Moves per label, White and Black   |  |   [Show line] [Show reply] [Retry] |
-|                                    |  | Moves, with label and time spent   |
+|  (84.2)       1-0        (71.5)    |  | Black 1418  taken             0:42 |
+|  White       10+0         Black    |  | Eval | Board                       |
+|   10   Best        14              |  | bar  | drag or click to try a move |
+|    3   Mistake      1   (each a    |  | White 1432  taken             1:15 |
+|    1   Blunder      0    button)   |  | Eval graph (drag to move through)  |
+| To work on: one habit, its moves   |  | Label  move              evaluation|
+| Eval graph, the game in a sentence |  |   what it did                      |
+| Key moments                        |  |   what was better                  |
+| Accuracy by phase, the opening     |  |   [Show line] [Show reply] [Retry] |
+| Phone, share, re-analyse           |  | Moves, or only one type of move    |
 +------------------------------------+  +------------------------------------+
 | [Step through] [Retry 3 mistakes]  |  | flip  |<   <   >   >|  next moment |
 +------------------------------------+  +------------------------------------+
 ```
 
 - Nothing on the Moves page changes place while stepping through a game.
+- The header holds the two pages, “Continue on phone” and a “More” menu: another game, share or save, open in a tab, settings. Everything else belongs to the page it is about.
 - The panel MUST work from 320 px wide. Its default width is about 360 px.
 - When it is less than 720 px high the moves run in one line. Below 600 px the graph shows in the report only.
 - From 700 px wide, the board stays on the left and the report or the moves are beside it.
@@ -209,16 +211,17 @@ Other moves say what they do: win or trade something, attack, defend, fork, pin,
 
 ### FR-6 Review UI
 
-- **FR-6.1** Board: our own. Show the last move in its label’s colour, the better move as a green arrow, the opponent’s reply as a red arrow when the explanation is about it, and the label icon on the destination square. Both players are shown as they sit, with material taken, accuracy and clock. *Changed in Phase 3: `cm-chessboard` is gone, and so is the arrow for the played move, which the highlight already shows.*
+- **FR-6.1** Board: our own. Show the last move in its label’s colour, the better move as a green arrow, the opponent’s reply as a red arrow when the explanation is about it, and the label icon on the destination square. Both players are shown as they sit, with material taken and clock. *Changed in Phase 3: `cm-chessboard` is gone, and so is the arrow for the played move, which the highlight already shows. Accuracy is shown in the report only.*
 - **FR-6.2** Eval bar beside the board, animated, showing White’s winning chances, so that it always agrees with the graph. The evaluation is written beside the move, with “M3” style text for mates. *Changed in Phase 3: it showed pawns, clamped at 10.*
 - **FR-6.3** Eval graph: win percentage for White per ply as an area chart. Dots on plies with Brilliant, Great, Mistake, Miss or Blunder in the label colour. Clicking jumps to that ply, and under the board it can be dragged through the game. Hover shows the move, its label and eval.
 - **FR-6.4** Move list: two columns, label icon and time spent per move, current move highlighted, auto-scroll.
-- **FR-6.5** Summary card: accuracy per player (one decimal), counts per label per player in a fixed order (Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss, Blunder), a key moments list of the 3 to 5 largest losses with one-line text each, the game told in one or two sentences, and accuracy by phase.
+- **FR-6.5** Report, in this order: accuracy per player (one decimal); counts per label per player in a fixed order (Brilliant, Great, Best, Excellent, Good, Book, Inaccuracy, Mistake, Miss, Blunder, Forced); what to work on (FR-6.11); the graph with the game told in one or two sentences; a key moments list of the 3 to 5 largest losses with a short text each; accuracy by phase and the opening. **Each count is a button:** it goes to the first of those moves on the board, lists only them in place of all moves, and the dock’s “next” button goes from one to the next. The name of a label does the same for both players.
 - **FR-6.6** Retry mode: for each Mistake, Miss or Blunder of the side at the bottom, show the position before it and ask for a move. Accept the engine’s best move or any move with loss 2 or less. A hint marks the piece to move. Reveal the answer after 2 tries, with what it keeps and how the line goes on.
 - **FR-6.7** Trying moves: any legal move can be played on the board, from any position of the game or of a line. It MUST get a label and a reason by the same rules as the moves of the game, first from a quick search and then from deeper ones. The best reply can be played, and one click leads back to the game. FR-1.6 says when this is off.
 - **FR-6.8** Sharing: the review as a picture (1200 by 630, with or without names) and as a PGN with evaluations, labels and comments. Both can be copied or saved. They are made on this computer and nothing is uploaded.
 - **FR-6.9** A review can be opened in a tab of its own. The most recent reviews can be opened again without the game’s page, and without a request. Where there are none yet, a sample game is offered.
 - **FR-6.10** Continue on phone: once a review has finished, a button shows it as a QR code. Scanning it opens a page that shows the same report, moves, labels and reasons, at the move that was on show and from the same side. Moves can be tried and mistakes retried there (FR-6.6, FR-6.7); the engine is fetched only then. The code holds the whole review, packed into digits by `packReview`, after the `#` of the link: browsers never send that part. It can leave out names and ratings. The link can be copied too. A game that is too long gives up the end of the engine’s lines and the clocks first, and then offers only the link. Codes that were given out MUST keep working: the page reads every format there ever was.
+- **FR-6.11** To work on: every finished review names **one** improvement for the player at the bottom, and for the other player after a click. It MUST be a habit the player can use in the next game, followed by what happened in this one: the costliest move with its reason, and how many others had the same problem. Weak moves are grouped by the reason FR-5 gives for them, and the group that cost the most winning chances is chosen. Moves played in a hurry or in time trouble are the theme when at least half of the loss came from them. The moves named are links to the board. Without weak moves it says so, and names the move with the most room for improvement or the end of the book. It only uses what the review already knows: no extra search.
 
 ### FR-7 Storage and caching
 
@@ -488,6 +491,7 @@ open-game-review/
       src/see.ts            static exchange evaluation
       src/explain.ts        reasons for every move (ideas.ts finds the motifs)
       src/story.ts          the game in one or two sentences
+      src/lesson.ts         the one thing to work on (clock.ts: time per move)
       src/pgn.ts            PGN to GameRecord
       src/tcn.ts            chess.com TCN decoder
       src/pack.ts           a whole review as digits, for a link or QR code
@@ -664,6 +668,8 @@ The pure `core` package carries most of the risk and most of the tests. Network 
 | AC-15 | A game with mistakes | The user retries them | Each is asked, judged and, when not solved, answered; the result is counted |
 | AC-16 | A completed review | The user scans its code with a phone | The phone shows the same report, labels and reasons, at the same move, and no request carries the game |
 | AC-17 | A review on a phone | The user tries a move or retries a mistake | It is judged as in the panel; the engine was not fetched before |
+| AC-18 | A completed review | The user clicks the number of Mistakes of a player | The board shows the first of them, only those moves are listed, and the next button leads through them |
+| AC-19 | A completed review | The report shows | It names one thing to work on for the player at the bottom, and the moves it names open on the board |
 
 ## Milestones and implementation plan
 
@@ -717,6 +723,7 @@ Goal: the full chess.com-style experience.
 - [x] New panel with a board of our own, in light and dark.
 - [x] Retry-your-mistakes mode (FR-6.6), trying moves (FR-6.7), sharing (FR-6.8), own tab and recent reviews (FR-6.9).
 - [x] Going on with a review on a phone (FR-6.10). Still to do: its public address.
+- [x] One thing to work on from every game (FR-6.11), counts that lead to the moves (FR-6.5), a calmer look with signs of our own.
 - [ ] Lichess adapter.
 - [ ] Firefox build through WXT (sidebar instead of side panel).
 - [ ] Optional: opt-in language-model coach with the user’s own key; optional shared review cache on a serverless backend.
