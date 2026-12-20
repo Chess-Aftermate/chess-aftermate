@@ -171,4 +171,4 @@ Functions that other review extensions have and this one does not: puzzles and o
 - The reference set for Gate 2: 10 games to be marked by hand.
 - Lichess needs a new host permission, which is a decision for the owner.
 - The store listing: the product's name, screenshots, privacy statement, and a public address for the source.
-- The public address of the page for phones. Until it is set in `extension/lib/phone.ts`, the button is hidden.
+- The public address of the page for phones. `.github/workflows/pages.yml` publishes it with every push to `main`, once the project is on GitHub. Until the address is set in `extension/lib/phone.ts`, the button is hidden.
